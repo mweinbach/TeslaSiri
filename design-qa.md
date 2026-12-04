@@ -1,5 +1,8 @@
 # Dashboard Design QA
 
+> [!NOTE]
+> This is a historical record of the June 2026 QA pass on the first Vehicle dashboard design: the five-mode icon strip, climate grid and static hero renders. The dashboard has since been rebuilt as the RealityKit showroom with "showroom noir" color discipline, and the screenshot paths below were temporary files. For current design rules, see `AGENTS.md` → Architecture Notes and the `ios-design-review` workspace skill.
+
 ## Comparison inputs
 
 - Source, dark: `/Users/mweinbach/Downloads/Screenshot 2025-11-30 at 7.00.16 PM.png`

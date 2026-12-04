@@ -182,6 +182,8 @@ public struct CancelSoftwareUpdateIntent: AppIntent, PredictableIntent {
         searchKeywords: ["Tesla", "cancel update", "stop update", "abort software update", "cancel firmware update"]
     )
     public static let isDiscoverable = true
+    // Same policy as installing: changing the car's firmware schedule needs the owner present.
+    public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     public static var allowedExecutionTargets: IntentExecutionTargets { [.main, .appIntentsExtension] }
 
     @Parameter(

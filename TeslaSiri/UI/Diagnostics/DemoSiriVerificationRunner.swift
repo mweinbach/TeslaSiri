@@ -307,6 +307,29 @@ final class DemoSiriVerificationRunner {
                 return "Verified Unlock, Lock, Vent/Close Windows, Rear Trunk, Frunk, and Sentry Off"
             }
 
+            await recordStep(.tool, "Access & Location Tools: Unlock or Open Car & Locate Car") {
+                var state = sandbox.applyPreset(.mildCommute)
+                state.locked = true
+                state.sentryModeOn = true
+                state.rearTrunkOpen = false
+                state.frontTrunkOpen = false
+                state.chargePortDoorOpen = false
+                sandbox.saveDemoState(state)
+
+                let access = UnlockOrOpenCarIntent(actions: [.unlockDoors, .openTrunk, .openChargePort, .turnOffSentry])
+                let accessResult = try Self.unwrap(try await access.perform().value, "UnlockOrOpenCarIntent")
+                let opened = sandbox.demoState()
+                try Self.expect(accessResult.succeeded, "UnlockOrOpenCarIntent failed: \(accessResult.summary)")
+                try Self.expect(!opened.locked && opened.rearTrunkOpen && opened.chargePortDoorOpen && !opened.sentryModeOn,
+                                "Expected unlocked, trunk and charge port open, Sentry off")
+                try Self.expect(!opened.frontTrunkOpen, "Frunk wasn't requested and should stay closed")
+
+                let located = try Self.unwrap(try await LocateCarIntent().perform().value, "LocateCarIntent")
+                try Self.expect(located.latitude == opened.latitude && located.longitude == opened.longitude,
+                                "Expected Locate Car to report the demo car's position")
+                return "Unlocked, opened trunk and charge port, turned Sentry off; located at \(located.locationAddress ?? String(format: "%.4f, %.4f", opened.latitude, opened.longitude))"
+            }
+
             await recordStep(.tool, "Charging & Convenience Tools: Port, Amps, Stop Charge, Lights & Horn") {
                 let openPort = SetChargePortIntent()
                 openPort.action = .open

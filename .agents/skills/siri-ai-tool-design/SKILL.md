@@ -61,6 +61,7 @@ Confirmation is not authentication: `requestConfirmation` on a locked iPhone is 
 
 - `ControlCarIntent` stays `.alwaysAllowed` so "warm up my car" works hands-free. It therefore must not unlock doors, open the trunk, frunk, or charge port, or turn Sentry Mode off. Those live in `UnlockOrOpenCarIntent` (`.requiresAuthentication`). `CarControlSettings` rejects `locked: false` and `sentryOn: false` with an error that names the Unlock or Open Car tool, so Siri re-routes.
 - Where the car is, and where it has been, require authentication: `LocateCarIntent`, the drive and charging history tools, and the `DriveEntity` / `ChargeSessionEntity` types. `GetVehicleInfoIntent` and `GetVehicleStatusIntent` build `VehicleStatusEntity(…, includesLocation: false)` and never geocode.
+- Changing the car's firmware schedule requires authentication: `InstallSoftwareUpdateIntent` and `CancelSoftwareUpdateIntent`.
 - A property-level `authenticationPolicy` only gates answers Siri composes from the entity. If a tool's own dialog or snippet would say or show the value, gate the intent.
 - A `SnippetIntent` must not decide what to show from the contents of an entity parameter: the system can fetch the entity again from its query, which may return more than the presenting intent put in. Pass a plain value instead, as `VehicleStatusSnippetIntent.showsLocation` does for the map card.
 - When adding a capability, decide which side of this line it falls on before choosing the tool it joins.

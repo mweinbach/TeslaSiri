@@ -237,7 +237,7 @@ struct SandboxDebugSection: View {
             }
 
             if runner.results.isEmpty && !runner.isRunning {
-                Text("Runs all 5 bundled Siri AI Skills, all 38 Siri tools, App Shortcuts, and Spotlight EntityQueries end-to-end against the Demo Car.")
+                Text("Runs the 5 bundled Siri AI Skills, the Siri tools and Shortcuts actions, App Shortcuts, and Spotlight EntityQueries end-to-end against the Demo Car.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

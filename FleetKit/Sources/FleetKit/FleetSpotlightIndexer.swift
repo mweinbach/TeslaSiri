@@ -75,9 +75,10 @@ public enum FleetSpotlightIndexer {
     /// itself. It matches how far back `DriveEntityQuery` can look a drive up again. Find
     /// Drives reaches older drives when a request gives a date range.
     public static let drivesPerVehicle = FleetIntentService.driveHistoryPageSize * FleetIntentService.driveHistoryMaxPages
-    /// Most recent charging sessions indexed per vehicle, which is also how far back
-    /// `ChargeSessionEntityQuery` looks a session up. Get Charging History reaches older
-    /// sessions when a request gives a date range.
+    /// Most recent charging sessions indexed per vehicle. `ChargeSessionEntityQuery` pages
+    /// back further (up to `chargeHistoryMaxPages` pages), so it can still resolve a saved
+    /// identifier older than the index. Get Charging History reaches older sessions when a
+    /// request gives a date range.
     public static let chargesPerVehicle = 200
     /// Newest charging sessions read between full reads of the window.
     static let chargePageSize = 50

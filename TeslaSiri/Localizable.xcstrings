@@ -1,6 +1,5 @@
 {
   "sourceLanguage" : "en",
-  "version" : "1.1",
   "strings" : {
     "" : {
       "comment" : "Formatting symbol, brand name, or identifier kept untranslated.",
@@ -80,6 +79,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«¿Cuáles son mis estadísticas de conducción esta semana?»"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -345,6 +360,17 @@
         }
       }
     },
+    "%@, failed, double tap to retry" : {
+      "comment" : "VoiceOver label for a widget quick action that failed.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@; falló; toca dos veces para reintentar"
+          }
+        }
+      }
+    },
     "%@, low" : {
       "comment" : "VoiceOver value for a tire with low pressure",
       "localizations" : {
@@ -358,6 +384,7 @@
     },
     "%@, VIN ending %@" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -691,6 +718,16 @@
         }
       }
     },
+    "Activation state" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado de activación"
+          }
+        }
+      }
+    },
     "Active Vehicle" : {
       "comment" : "Provider settings and authentication label.",
       "localizations" : {
@@ -710,6 +747,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agrega estado en vivo y controles rápidos a tu pantalla de inicio, pantalla bloqueada, Centro de control o Apple HomeView."
+          }
+        }
+      }
+    },
+    "Add live status and quick controls to your Home Screen, Lock Screen, Control Center, or Apple HomeView. Buttons confirm activation inline right on the widget." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade estado en vivo y controles rápidos a tu pantalla de inicio, pantalla de bloqueo, Centro de control o HomeView de Apple. Los botones confirman la activación directamente en el widget."
+          }
+        }
+      }
+    },
+    "Add Lock Car, Start Car Climate, or Start Car Charging in Control Center, Lock Screen controls, or the Action button with live status confirmation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Bloquear vehículo, Encender clima o Iniciar carga al Centro de control, a los controles de la pantalla de bloqueo o al botón de Acción, con confirmación del estado en vivo."
           }
         }
       }
@@ -1244,6 +1301,7 @@
     },
     "Average power" : {
       "comment" : "User-facing string in ChargingCard.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2552,7 +2610,7 @@
       }
     },
     "Charging" : {
-      "comment" : "Default label for an active charging session\nVehicle charging state: actively charging\nVehicle subtitle when actively charging\nWidget status chip while the car is charging.\nWidget topic title for charging status",
+      "comment" : "Vehicle charging state: actively charging\nVehicle subtitle when actively charging\nWidget status chip while the car is charging.\nWidget topic title for charging status",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2564,6 +2622,7 @@
     },
     "Charging · %@ remaining" : {
       "comment" : "Battery summary while charging with remaining time",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3408,6 +3467,16 @@
         }
       }
     },
+    "Closures" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierres"
+          }
+        }
+      }
+    },
     "Comma-separated list of open doors, windows, frunk, and trunk, such as \"Trunk, Driver window\". \"None\" when everything is closed; empty when the car didn't report it." : {
       "comment" : "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState" : "manual",
@@ -4048,6 +4117,7 @@
     },
     "Data age" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4727,7 +4797,7 @@
       }
     },
     "Driving" : {
-      "comment" : "Default status badge for an active drive\nVehicle driving state: driving",
+      "comment" : "Vehicle driving state: driving",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4739,6 +4809,7 @@
     },
     "Driving · %@" : {
       "comment" : "Battery summary while driving with current speed",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5067,6 +5138,7 @@
     },
     "Energy added" : {
       "comment" : "User-facing string in ChargingCard.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5243,6 +5315,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autonomía EPA consumida en el viaje, en millas."
+          }
+        }
+      }
+    },
+    "Error" : {
+      "comment" : "Widget gallery activation state choice showing a failed action.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
           }
         }
       }
@@ -7009,6 +7092,16 @@
         }
       }
     },
+    "Interactive Confirmation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmación interactiva"
+          }
+        }
+      }
+    },
     "Intercepted commands (%lld)" : {
       "comment" : "Section header for intercepted simulated commands with count",
       "localizations" : {
@@ -7066,6 +7159,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kWh añadidos"
+          }
+        }
+      }
+    },
+    "Large" : {
+      "comment" : "Widget gallery size picker choice for large widgets.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande"
           }
         }
       }
@@ -7488,6 +7592,7 @@
     },
     "Live data is refreshing." : {
       "comment" : "User-facing string in CachedDataCard.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7499,6 +7604,7 @@
     },
     "Live drive" : {
       "comment" : "Card header for an active drive in progress.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8663,6 +8769,7 @@
     },
     "No active charging sessions." : {
       "comment" : "User-facing string in ChargingCard.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8696,6 +8803,7 @@
     },
     "No live telemetry" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8801,6 +8909,7 @@
     },
     "No vehicles linked." : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9550,6 +9659,7 @@
     },
     "Outside" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10282,6 +10392,7 @@
     },
     "Pull to refresh or check your connection." : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10469,6 +10580,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lee datos en vivo del Tesla y responde solo lo solicitado: batería, autonomía, neumáticos, kilometraje, carga, clima o seguros y puertas abiertas. Pasa todos los temas solicitados en una sola llamada. Para saber dónde está el vehículo usa Localizar vehículo."
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "comment" : "Widget status chip when nothing needs attention.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
           }
         }
       }
@@ -10872,6 +10994,17 @@
         }
       }
     },
+    "Resting" : {
+      "comment" : "Widget gallery activation state choice showing no confirmation.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En reposo"
+          }
+        }
+      }
+    },
     "Results" : {
       "comment" : "QA Diagnostics developer-only label intentionally kept in English.",
       "shouldTranslate" : false
@@ -11029,11 +11162,23 @@
     },
     "Runs all 5 bundled Siri AI Skills, all 38 Siri tools, App Shortcuts, and Spotlight EntityQueries end-to-end against the Demo Car." : {
       "comment" : "Demo Car Mode or Sandbox control label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecuta de extremo a extremo las 5 habilidades de Siri AI, las 38 herramientas de Siri, Atajos de la app y consultas de Spotlight en el Vehículo de prueba."
+          }
+        }
+      }
+    },
+    "Runs the 5 bundled Siri AI Skills, the Siri tools and Shortcuts actions, App Shortcuts, and Spotlight EntityQueries end-to-end against the Demo Car." : {
+      "comment" : "Demo Car Mode or Sandbox control label.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecuta de extremo a extremo las 5 habilidades de Siri AI, las herramientas de Siri y acciones de Atajos, Atajos de la app y consultas de Spotlight en el Vehículo de prueba."
           }
         }
       }
@@ -11421,6 +11566,7 @@
     },
     "Selected" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -12461,6 +12607,7 @@
     },
     "Start battery" : {
       "comment" : "User-facing string in ActiveDriveCard.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -12479,6 +12626,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar climatización"
+          }
+        }
+      }
+    },
+    "Start Charge" : {
+      "comment" : "Widget quick action label for starting a charge.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar carga"
           }
         }
       }
@@ -12660,6 +12818,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hora de inicio"
+          }
+        }
+      }
+    },
+    "Started" : {
+      "comment" : "Widget quick action label after a charge starts.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciado"
           }
         }
       }
@@ -13269,6 +13438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toca una frase para añadirla a Siri y poder decir «Calentar mi coche» sin mencionar la app."
+          }
+        }
+      }
+    },
+    "Tapping Lock, Climate, Charge, or Refresh highlights the control immediately and displays an inline confirmation or retry message when the car responds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al tocar Bloquear, Clima, Carga o Actualizar, el control se resalta al instante y muestra un mensaje de confirmación o de reintento cuando el vehículo responde."
           }
         }
       }
@@ -14598,6 +14777,7 @@
     },
     "Time to full" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -16274,6 +16454,7 @@
     },
     "Vehicle overview" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -16331,6 +16512,17 @@
         }
       }
     },
+    "Vehicle updated" : {
+      "comment" : "VoiceOver label after a widget status refresh succeeds.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vehículo actualizado"
+          }
+        }
+      }
+    },
     "Vehicle Widget Action" : {
       "comment" : "FleetKit Siri/Shortcuts label from FleetWidgetActionIntent.",
       "extractionState" : "manual",
@@ -16346,6 +16538,7 @@
     },
     "Vehicles" : {
       "comment" : "Card header listing vehicles in the account.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -16541,6 +16734,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esperando Wi-Fi"
+          }
+        }
+      }
+    },
+    "Waking" : {
+      "comment" : "Widget gallery activation state choice showing a sleeping-car wait.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despertando"
           }
         }
       }
@@ -17337,6 +17541,7 @@
     },
     "Your vehicles" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -17345,181 +17550,7 @@
           }
         }
       }
-    },
-    "%@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "%@, failed, double tap to retry" : {
-      "comment" : "VoiceOver label for a widget quick action that failed.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@; falló; toca dos veces para reintentar"
-          }
-        }
-      }
-    },
-    "Activation state" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estado de activación"
-          }
-        }
-      }
-    },
-    "Add live status and quick controls to your Home Screen, Lock Screen, Control Center, or Apple HomeView. Buttons confirm activation inline right on the widget." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade estado en vivo y controles rápidos a tu pantalla de inicio, pantalla de bloqueo, Centro de control o HomeView de Apple. Los botones confirman la activación directamente en el widget."
-          }
-        }
-      }
-    },
-    "Add Lock Car, Start Car Climate, or Start Car Charging in Control Center, Lock Screen controls, or the Action button with live status confirmation." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade Bloquear vehículo, Encender clima o Iniciar carga al Centro de control, a los controles de la pantalla de bloqueo o al botón de Acción, con confirmación del estado en vivo."
-          }
-        }
-      }
-    },
-    "Closures" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cierres"
-          }
-        }
-      }
-    },
-    "Error" : {
-      "comment" : "Widget gallery activation state choice showing a failed action.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error"
-          }
-        }
-      }
-    },
-    "Interactive Confirmation" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirmación interactiva"
-          }
-        }
-      }
-    },
-    "Large" : {
-      "comment" : "Widget gallery size picker choice for large widgets.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grande"
-          }
-        }
-      }
-    },
-    "Ready" : {
-      "comment" : "Widget status chip when nothing needs attention.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listo"
-          }
-        }
-      }
-    },
-    "Resting" : {
-      "comment" : "Widget gallery activation state choice showing no confirmation.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En reposo"
-          }
-        }
-      }
-    },
-    "Start Charge" : {
-      "comment" : "Widget quick action label for starting a charge.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar carga"
-          }
-        }
-      }
-    },
-    "Started" : {
-      "comment" : "Widget quick action label after a charge starts.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciado"
-          }
-        }
-      }
-    },
-    "Tapping Lock, Climate, Charge, or Refresh highlights the control immediately and displays an inline confirmation or retry message when the car responds." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al tocar Bloquear, Clima, Carga o Actualizar, el control se resalta al instante y muestra un mensaje de confirmación o de reintento cuando el vehículo responde."
-          }
-        }
-      }
-    },
-    "Vehicle updated" : {
-      "comment" : "VoiceOver label after a widget status refresh succeeds.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vehículo actualizado"
-          }
-        }
-      }
-    },
-    "Waking" : {
-      "comment" : "Widget gallery activation state choice showing a sleeping-car wait.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Despertando"
-          }
-        }
-      }
     }
-  }
+  },
+  "version" : "1.1"
 }

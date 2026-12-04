@@ -202,83 +202,6 @@ extension FleetVehicle {
     }
 }
 
-struct VehicleControlDashboard: View {
-    let vehicle: FleetVehicle
-    let vehicles: [FleetVehicle]
-    let selectedVIN: String?
-    let units: String?
-    let isRefreshing: Bool
-    let isRunningControl: Bool
-    let activeControlAction: String?
-    let controlMessage: String?
-    let controlsEnabled: Bool
-    let onSelectVehicle: (String) -> Void
-    let onRefresh: () async -> Void
-    let onControl: (String, [String: JSONValue]) async -> Bool
-
-    @Environment(\.duoPosture) private var duoPosture
-    @State private var pendingCommand: VehicleControlCommand?
-    @State private var isShowingConfirmation = false
-
-    var body: some View {
-        VStack(spacing: 16) {
-            VehicleHeroStage(
-                vehicle: vehicle,
-                units: units,
-                compact: duoPosture.prefersCompactHero,
-                onCommand: request,
-                onLiveRefresh: onRefresh
-            )
-
-            if let snapshot = vehicle.latest {
-                VehicleQuickActionBar(
-                    snapshot: snapshot,
-                    units: units,
-                    isRunningControl: isRunningControl,
-                    activeControlAction: activeControlAction,
-                    controlMessage: controlMessage,
-                    controlsEnabled: controlsEnabled,
-                    onCommand: request
-                )
-                .padding(.horizontal, 16)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .top)
-        .appEntityIdentifier(statusEntityIdentifier)
-        .vehicleCommandConfirmation(
-            vehicleName: vehicle.name,
-            pendingCommand: $pendingCommand,
-            isPresented: $isShowingConfirmation,
-            onConfirm: perform
-        )
-    }
-
-    private var statusEntityIdentifier: EntityIdentifier? {
-        guard let vin = vehicle.latest?.vin, !vin.isEmpty else { return nil }
-        return EntityIdentifier(
-            for: VehicleStatusEntity.self,
-            identifier: VehicleStatusEntity.entityID(forVIN: vin)
-        )
-    }
-
-    private func request(_ command: VehicleControlCommand) {
-        guard controlsEnabled, !isRunningControl else { return }
-        if command.requiresConfirmation {
-            pendingCommand = command
-            isShowingConfirmation = true
-        } else {
-            perform(command)
-        }
-    }
-
-    private func perform(_ command: VehicleControlCommand) {
-        pendingCommand = nil
-        Task {
-            _ = await onControl(command.action, command.parameters)
-        }
-    }
-}
-
 /// Showroom stage at the top of the Vehicle tab: the car render edge to edge, with the
 /// three headline numbers (range, battery, cabin) resting on its reflection floor.
 struct VehicleHeroStage: View {
@@ -454,8 +377,8 @@ private struct VehicleHeroStats: View {
 }
 
 /// Labeled Liquid Glass quick controls (Lock, Climate, Frunk, Trunk, More).
-/// Controls whose state is "active" (unlocked, climate on, trunk open) switch to the
-/// prominent glass style so the car's state reads at a glance.
+/// Tiles keep neutral glass; when a control's state is "active" (unlocked, climate on,
+/// trunk open) only its glyph and label take the tint, so the state reads at a glance.
 struct VehicleQuickActionBar: View {
     let snapshot: FleetLatestSnapshot
     let units: String?

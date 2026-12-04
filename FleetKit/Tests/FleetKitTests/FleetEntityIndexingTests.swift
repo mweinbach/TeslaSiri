@@ -261,7 +261,7 @@ struct FleetEntityIndexingTests {
         let noteInfo = try #require(try FleetKitFixtures.decode(FleetSoftwareInfo.self, from: FleetKitFixtures.softwareJSON).releaseNotes.first)
         let releaseNote = ReleaseNoteEntity(info: noteInfo, vin: vin, version: "2026.8.4")
 
-        let exportedTexts = try await [
+        let exportedTexts = [
             String(decoding: try await vehicle.exported(as: .plainText), as: UTF8.self),
             String(decoding: try await status.exported(as: .plainText), as: UTF8.self),
             String(decoding: try await drive.exported(as: .plainText), as: UTF8.self),
@@ -294,6 +294,7 @@ struct FleetEntityIndexingTests {
         #expect(SetChargePortIntent.authenticationPolicy == .requiresAuthentication)
         #expect(SetSentryModeIntent.authenticationPolicy == .requiresAuthentication)
         #expect(InstallSoftwareUpdateIntent.authenticationPolicy == .requiresAuthentication)
+        #expect(CancelSoftwareUpdateIntent.authenticationPolicy == .requiresAuthentication)
 
         // Where the car is and where it has been (drive and charging history) require authentication.
         #expect(LocateCarIntent.authenticationPolicy == .requiresAuthentication)
