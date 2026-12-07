@@ -794,8 +794,8 @@ private struct VehicleUnavailableStage: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            VehicleHeroArtwork(vehicleName: vehicleName, vin: "", stageAspectRatio: compact ? 2.15 : 1.9)
-                .opacity(0.6)
+            VehicleHeroArtwork()
+                .aspectRatio((compact ? 2.15 : 1.9) * 0.80, contentMode: .fit)
 
             Label("Waiting for \(vehicleName) to report in…", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.subheadline)

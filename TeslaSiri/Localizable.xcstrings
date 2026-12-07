@@ -301,6 +301,7 @@
     },
     "%@ vehicle" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {

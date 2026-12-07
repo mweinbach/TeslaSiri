@@ -16,6 +16,7 @@ struct VehicleShowroomStage: View {
     var onLiveRefresh: (() async -> Void)?
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isInViewport = true
     @State private var headingTracker = HeadingCurvatureTracker()
 
@@ -79,19 +80,16 @@ struct VehicleShowroomStage: View {
             accessibilityDescription: accessibilityDescription(for: state),
             showsAmbientLight: true,
             isRendering: isVisibleAndActive,
+            stillKey: VehicleStillKey(spec: modelSpec, state: state, dark: colorScheme == .dark, aspect: stageAspectRatio * 0.80),
             onHotspot: hotspotHandler,
             hotspotLabel: hotspotLabel(for:),
-            placeholder: placeholderArtwork
+            placeholder: { VehicleHeroArtwork(isLoading: !stage.hasFailed) }
         )
         .id(ObjectIdentifier(stage))
     }
 
     private func hotspotLabel(for hotspot: VehicleHotspot) -> VehicleHotspotLabel {
         VehicleHotspotLabel(hotspot: hotspot, snapshot: snapshot, isEnabled: command(for: hotspot) != nil)
-    }
-
-    private func placeholderArtwork() -> VehicleHeroArtwork {
-        VehicleHeroArtwork(vehicleName: vehicle.name, vin: vehicle.vin, stageAspectRatio: stageAspectRatio)
     }
 
     private func command(for hotspot: VehicleHotspot) -> VehicleControlCommand? {

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Hosts a `VehicleStage` in a transparent RealityView so the car sits directly on the
 /// page at its authored showroom, charging, or driving angle.
-/// While the model loads, or if it can't, `placeholder` shows instead.
+/// A matching still covers the canvas until it draws. On a cache miss, use `placeholder`.
 ///
 /// One loaded stage is shared by every screen that shows the same car. Whichever screen
 /// appears last hosts it: the car moves into that screen's RealityView and takes on that
@@ -17,6 +17,7 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
     /// Washes the background in the paint color, like the Tesla app's showroom.
     var showsAmbientLight = false
     var isRendering = true
+    var stillKey: VehicleStillKey?
     /// Runs every rendered frame while this view hosts the stage, before the stage moves.
     var onFrame: ((VehicleStage, Double) -> Void)?
     var onHotspot: ((VehicleHotspot) -> Void)?
@@ -30,7 +31,7 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
     @State private var viewSize: CGSize = .zero
 
     private var isHost: Bool { stage.hostID == ObjectIdentifier(host) }
-    private var isShowingStage: Bool { stage.isReady && isHost }
+    private var isShowingStage: Bool { isOnscreen && isHost && isRendering && host.surface?.isPresenting == true }
 
     var body: some View {
         ZStack {
@@ -38,23 +39,36 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
                 .opacity(isShowingStage && showsAmbientLight && state.mode != .driving ? 1 : 0)
                 .animation(.smooth(duration: 0.8), value: isShowingStage && showsAmbientLight && state.mode != .driving)
 
-            placeholder()
-                .opacity(isShowingStage && isRendering ? 0 : 1)
-                .animation(.smooth(duration: 0.6), value: isShowingStage)
-
             if isOnscreen && isHost && isRendering {
-                VehicleStageCanvas(
-                    stage: stage,
-                    host: host,
-                    isVisible: isShowingStage,
-                    fadesEdges: state.mode == .driving
-                )
+                VehicleStageCanvas(stage: stage, host: host, fadesEdges: state.mode == .driving)
             }
 
-            if isShowingStage && isRendering {
+            if !isShowingStage {
+                if stillKey != host.key || host.isReading {
+                    AppTheme.pageBackground
+                } else if let image = host.image {
+                    AppTheme.pageBackground
+                        .overlay {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                                .mask(ShowroomEdgeFade())
+                        }
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                } else {
+                    placeholder()
+                        .background(AppTheme.insetSurface)
+                        .transition(.opacity)
+                }
+            }
+
+            if isShowingStage {
                 VehicleHotspotLayer(stage: stage, viewWidth: viewSize.width, onHotspot: onHotspot, hotspotLabel: hotspotLabel)
             }
         }
+        .animation(reduceMotion || !isShowingStage ? nil : .easeOut(duration: 0.24), value: isShowingStage)
+        .task(id: stillKey) { await host.loadStill(stillKey) }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             viewSize = size
             if isHost { stage.viewSize = size }
@@ -277,7 +291,6 @@ private struct VehicleHotspotLayer<Overlay: View>: View {
 private struct VehicleStageCanvas: View {
     let stage: VehicleStage
     let host: VehicleStageHost
-    let isVisible: Bool
     var fadesEdges: Bool = false
 
     @State private var surface = VehicleStageSurface()
@@ -294,65 +307,151 @@ private struct VehicleStageCanvas: View {
             anchor.addChild(camera)
             content.add(anchor)
             let currentSurface = surface
-            currentSurface.subscription?.cancel()
+            currentSurface.reset()
             currentSurface.anchor = anchor
             currentSurface.camera = camera
             host.surface = currentSurface
             stage.mount(for: host)
             currentSurface.subscription = content.subscribe(to: SceneEvents.Update.self) { [weak currentSurface] event in
                 let deltaTime = event.deltaTime
-                // The stage publishes SwiftUI state, so every frame step runs on the main actor.
                 if Thread.isMainThread {
-                    MainActor.assumeIsolated {
-                        guard let currentSurface, host.surface === currentSurface, stage.hostID == ObjectIdentifier(host) else { return }
-                        stage.tick(deltaTime)
-                    }
+                    MainActor.assumeIsolated { currentSurface?.advance(stage, host: host, by: deltaTime) }
                 } else {
-                    Task { @MainActor in
-                        guard let currentSurface, host.surface === currentSurface, stage.hostID == ObjectIdentifier(host) else { return }
-                        stage.tick(deltaTime)
-                    }
+                    Task { @MainActor in currentSurface?.advance(stage, host: host, by: deltaTime) }
                 }
+            }
+        } update: { content in
+            if let capture = surface.capture {
+                content.renderingEffects.customPostProcessing = .effect(capture)
+            } else {
+                content.renderingEffects.customPostProcessing = .none
             }
         }
         .mask {
             if fadesEdges {
                 VehicleStageEdgeFade()
             } else {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.88),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                ShowroomEdgeFade()
             }
         }
-        .opacity(isVisible ? 1 : 0)
-        .animation(.smooth(duration: 0.6), value: isVisible)
         .accessibilityHidden(true)
     }
 }
 
-/// Identifies one view that can show a stage, and points at the RealityView it currently
-/// has on screen.
-@MainActor
+/// The still belongs to the host, not the shared stage. It survives suspension of the
+/// canvas when the app backgrounds or the hero scrolls out of view.
+@MainActor @Observable
 final class VehicleStageHost {
     weak var surface: VehicleStageSurface?
+    private(set) var key: VehicleStillKey?
+    private(set) var image: UIImage?
+    private(set) var isReading = false
+    private(set) var needsStill = false
+    private var attempts = 0
+
+    func loadStill(_ newKey: VehicleStillKey?) async {
+        if key == newKey, image != nil { return }
+        key = newKey
+        image = nil
+        attempts = 0
+        needsStill = false
+        isReading = newKey != nil
+        guard let newKey else { return }
+        let cached = await VehicleStillCache.shared.image(for: newKey)
+        guard !Task.isCancelled, key == newKey else { return }
+        image = cached
+        isReading = false
+        needsStill = cached == nil
+    }
+
+    func save(_ frame: CIImage?, for capturedKey: VehicleStillKey) async {
+        guard key == capturedKey, needsStill else { return }
+        needsStill = false
+        let still: UIImage? = if let frame { await VehicleStillCache.shared.save(frame, for: capturedKey) } else { nil }
+        guard key == capturedKey else { return }
+        image = still
+        attempts += 1
+        needsStill = still == nil && attempts < 3
+    }
 }
 
-/// One RealityView's anchor, camera and frame subscription. It lives exactly as long as
-/// that RealityView, and the entities are created when the RealityView is.
-@MainActor
+/// Each new RealityView must produce its own frame, even if the shared model is ready.
+@MainActor @Observable
 final class VehicleStageSurface {
     var anchor: Entity?
     var camera: PerspectiveCamera?
-    var subscription: EventSubscription?
+    @ObservationIgnored var subscription: EventSubscription?
+    private(set) var capture: VehicleFrameCapture?
+    private(set) var isPresenting = false
+    @ObservationIgnored private var frames = 0
+    @ObservationIgnored private var captureUnavailable = false
+
+    func reset() {
+        subscription?.cancel()
+        capture = nil
+        isPresenting = false
+        frames = 0
+        captureUnavailable = false
+    }
+
+    func advance(_ stage: VehicleStage, host: VehicleStageHost, by deltaTime: Double) {
+        guard host.surface === self, stage.hostID == ObjectIdentifier(host) else { return }
+        stage.tick(deltaTime)
+        guard !captureUnavailable, !isPresenting || host.needsStill || capture != nil,
+              stage.isReady, stage.viewSize.height > 1 else { return }
+        frames += 1
+        if capture != nil {
+            // Never leave the cover up on a renderer that skips custom postprocessing.
+            if frames > 60 {
+                capture = nil
+                captureUnavailable = true
+                isPresenting = true
+            }
+            return
+        }
+        guard frames >= 2 else { return }
+        guard let key = host.key else {
+            // Driving and replay have no still.
+            isPresenting = true
+            return
+        }
+
+        // Keep an existing still over the live canvas while charging materials load.
+        // On a miss, reveal the car as soon as it draws and save a settled frame later.
+        let settled = stage.canCapture(key)
+        if !settled && (isPresenting || (host.image != nil && frames < 120)) { return }
+        let saveFrame = settled && host.needsStill
+        frames = 0
+        let currentAnchor = anchor
+        capture = VehicleFrameCapture(copyFrame: saveFrame) { [weak self, weak stage, weak host, weak currentAnchor] frame in
+            Task { @MainActor in
+                guard let self, let stage, let host, host.surface === self, self.anchor === currentAnchor, self.capture != nil,
+                      stage.hostID == ObjectIdentifier(host) else { return }
+                self.capture = nil
+                self.isPresenting = true
+                if saveFrame, stage.canCapture(key) {
+                    await host.save(frame, for: key)
+                }
+            }
+        }
+    }
 
     deinit {
         subscription?.cancel()
+    }
+}
+
+private struct ShowroomEdgeFade: View {
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: 0.88),
+                .init(color: .clear, location: 1)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 }
 

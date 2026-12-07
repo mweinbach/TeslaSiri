@@ -119,6 +119,20 @@ final class VehicleStage {
     }
 
     var isReady: Bool { phase == .ready }
+    var hasFailed: Bool {
+        if case .failed = phase { return true }
+        return false
+    }
+
+    /// Don't save an intermediate camera angle, animated opening, or temporary lighting.
+    func canCapture(_ key: VehicleStillKey) -> Bool {
+        guard isReady, transition == nil, roadOpacity < 0.01, isDarkAppearance == key.dark,
+              viewSize.height > 1, abs(viewSize.width / viewSize.height - key.aspect) < 0.02,
+              !key.charging || scene?.classicFinishesLoaded == true,
+              time - blinkStart >= Double(blinkCount) * 0.7, time - flashStart >= 1.2,
+              clips.values.allSatisfy({ $0.progress == $0.target }) else { return false }
+        return VehicleStillKey(spec: key.spec, state: state, dark: isDarkAppearance, aspect: key.aspect) == key
+    }
 
     private static func configure(_ camera: PerspectiveCamera) {
         camera.name = "VehicleStageCamera"
