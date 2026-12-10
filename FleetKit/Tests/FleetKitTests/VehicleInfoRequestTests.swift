@@ -4,6 +4,67 @@ import Testing
 @testable import FleetKit
 
 struct VehicleInfoRequestTests {
+    @Test func mixedReadingsNeverBorrowAnotherTopicsTimestamp() async throws {
+        let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000) - 1_000
+        let state = """
+        {"vehicle_state":{"locked":true,"timestamp":\(timestamp)},"climate_state":{"inside_temp":30},"drive_state":{"latitude":37,"longitude":-122}}
+        """
+        try await withIsolatedFleetService(responder: { request in
+            switch request.url?.path {
+            case "/vehicles": (200, Data(FleetKitFixtures.tessieVehiclesJSON.utf8))
+            case "/VIN-1/state": (200, Data(state.utf8))
+            case "/VIN-1/tire_pressure": (200, Data(#"{"front_left":41}"#.utf8))
+            default: throw FleetKitError.badResponse
+            }
+        }) { _ in
+            let vehicle = try #require(try await GetVehicleInfoIntent(topics: [.security, .climate]).perform().value)
+            #expect(vehicle.updatedAt == nil)
+            #expect(vehicle.spokenAnswer(for: [.security, .climate]).contains("couldn't verify how recent"))
+            #expect(vehicle.latitude == nil)
+            let location = try #require(try await LocateCarIntent().perform().value)
+            #expect(location.latitude == 37 && location.updatedAt == nil)
+            let tires = try #require(try await GetVehicleInfoIntent(topics: [.tirePressure]).perform().value)
+            #expect(tires.frontLeftTirePSI == 41 && tires.updatedAt == nil)
+            let security = try #require(try await GetVehicleInfoIntent(topics: [.security]).perform().value)
+            #expect(security.updatedAt == Date(timeIntervalSince1970: Double(timestamp) / 1_000))
+        }
+    }
+
+    @Test func missingTopicsAreNamedAndStaleWarningsNeverReplaceAnEmptyAnswer() {
+        let snapshot = FleetSnapshotInfo(vin: "VIN-1", batteryLevel: 45, updatedAt: 1_710_000_000_000)
+        let status = VehicleStatusEntity(snapshot: snapshot, vehicleName: "Roadrunner")
+        let partial = status.spokenAnswer(for: [.range, .range, .battery])
+        #expect(partial.contains("45%"))
+        #expect(partial.contains("No reading was available for range."))
+        #expect(status.spokenAnswer(for: [.range]).contains("didn't report that information"))
+    }
+
+    @Test func batteryAndMileageShortcutsSkipTireRequestsAndUseTheirOwnObservationTimes() async throws {
+        let state = """
+        {"charge_state":{"timestamp":1710000000000,"battery_level":76,"charging_state":"Stopped"},
+         "vehicle_state":{"timestamp":1710000600000,"odometer":1000},
+         "drive_state":{"timestamp":1710000900000,"latitude":37,"longitude":-122}}
+        """
+        try await withIsolatedFleetService(responder: { request in
+            switch request.url?.path {
+            case "/vehicles": (200, Data(FleetKitFixtures.tessieVehiclesJSON.utf8))
+            case "/VIN-1/state": (200, Data(state.utf8))
+            case "/VIN-1/tire_pressure": (200, Data(FleetKitFixtures.tessieTiresJSON.utf8))
+            default: throw FleetKitError.badResponse
+            }
+        }) { requests in
+            let battery = try #require(try await GetBatteryLevelIntent().perform().value)
+            let mileage = try #require(try await GetVehicleMileageIntent().perform().value)
+            #expect(battery.updatedAt == Date(timeIntervalSince1970: 1_710_000_000))
+            #expect(mileage.updatedAt == Date(timeIntervalSince1970: 1_710_000_600))
+            #expect(battery.latitude == nil && mileage.longitude == nil)
+            #expect(requests().compactMap { $0.url?.path } == ["/vehicles", "/VIN-1/state", "/VIN-1/state"])
+            let tires = try #require(try await GetTirePressureIntent().perform().value)
+            #expect(tires.frontLeftTirePSI == 39.4)
+            #expect(requests().filter { $0.url?.lastPathComponent == "tire_pressure" }.count == 1)
+        }
+    }
+
     @Test func freshBatteryAndRangeComeFromTheRoster() async throws {
         let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000) - 1_000
         let roster = """

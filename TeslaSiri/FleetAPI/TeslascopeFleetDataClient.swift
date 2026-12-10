@@ -206,7 +206,7 @@ final class TeslascopeFleetDataClient: FleetDataLoading {
 
     func runControl(action: String, vin: String, params: [String: JSONValue]) async throws -> FleetAPIPage<[String: JSONValue]> {
         let client = try await transport(writing: true).client
-        try await client.runControl(action: action, vin: vin, params: FleetSandboxDataClient.convertParameters(params))
+        try await client.runControl(action: action, vin: vin, params: params.mapValues { try $0.controlValue() })
         return page(["result": true])
     }
 

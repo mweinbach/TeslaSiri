@@ -713,6 +713,60 @@ struct SleepingCarClimateTests {
         }
     }
 
+    @Test(arguments: ["set_temperatures", "start_steering_wheel_heater"])
+    func standaloneControlsReportAnAcceptedClimateStartWhenTheNextStepFails(_ command: String) async throws {
+        try await withSandboxTestContext(mode: .live, responder: { request in
+            switch request.url?.lastPathComponent {
+            case "vehicles": (200, Data(FleetKitFixtures.tessieVehiclesJSON.utf8))
+            case "start_climate": (200, FleetKitFixtures.commandResponse())
+            case command: (503, Data(#"{"error":"try later"}"#.utf8))
+            default: throw FleetKitError.badResponse
+            }
+        }) { _, service, requests in
+            let result: VehicleCommandResultEntity
+            if command == "set_temperatures" {
+                let intent = SetCabinTemperatureIntent()
+                intent.temperature = Measurement(value: 21, unit: .celsius)
+                result = try #require(try await intent.perform().value)
+            } else {
+                let intent = SetSteeringWheelHeaterIntent()
+                intent.on = true
+                result = try #require(try await intent.perform().value)
+            }
+            #expect(!result.succeeded)
+            #expect(result.acceptedChanges == ["climate on"])
+            #expect(result.appliedValue == "climate on")
+            #expect(result.unconfirmedChange == (command == "set_temperatures" ? "21°C" : "steering wheel heat on"))
+            #expect(result.unsentChanges == [])
+            #expect(result.summary.contains("couldn't confirm"))
+            let receipt = try #require(ClimateCommandReceipt.latest(vin: Self.vin, scope: service.sessionScopeID, group: service.appGroupIdentifier))
+            #expect(receipt.recentlyStarted())
+            #expect(receipt.targetCelsius == nil)
+            #expect(requests().compactMap { $0.url?.lastPathComponent } == ["vehicles", "start_climate", command])
+        }
+    }
+
+    @Test func temperatureCardPreservesPreviousTargetOnPartialFailure() async throws {
+        try await withSandboxTestContext(mode: .live, responder: { request in
+            switch request.url?.lastPathComponent {
+            case "vehicles": (200, Data(FleetKitFixtures.tessieVehiclesJSON.utf8))
+            case "start_climate": (200, FleetKitFixtures.commandResponse())
+            case "set_temperatures": (200, FleetKitFixtures.commandResponse(result: false))
+            default: throw FleetKitError.badResponse
+            }
+        }) { _, service, _ in
+            service.recordClimateControl("set_temps", vin: Self.vin, targetCelsius: 20)
+            let previous = try #require(ClimateCommandReceipt.latest(vin: Self.vin, scope: service.sessionScopeID, group: service.appGroupIdentifier))
+            let adjust = AdjustSnippetClimateIntent(vehicle: Self.vehicle, targetFahrenheit: 74, turnOff: false)
+            _ = try await adjust.perform()
+            let updated = try #require(ClimateCommandReceipt.latest(vin: Self.vin, scope: service.sessionScopeID, group: service.appGroupIdentifier))
+            #expect(updated.recentlyStarted())
+            #expect(updated.targetCelsius == 20)
+            #expect(updated.targetSetAt == previous.targetSetAt)
+            #expect(updated.summary.contains("couldn't confirm 74°F"))
+        }
+    }
+
     @Test func configureCabinAndFrontSeatsReportPartialFailuresInsteadOfThrowing() async throws {
         try await withSandboxTestContext(mode: .live, responder: { request in
             switch request.url?.path {

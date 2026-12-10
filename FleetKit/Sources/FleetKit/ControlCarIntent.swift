@@ -122,64 +122,12 @@ public struct ControlCarIntent: AppIntent, LongRunningIntent {
             let service = FleetIntentService.make()
             let resolved = try await service.resolvedVehicle(vehicle?.id)
             let steps = try changes.steps(for: resolved)
-            let result = try await runCarControl(steps, on: resolved, action: "control_car", service: service, log: log)
+            let outcome = try await runCarControl(steps, on: resolved, service: service)
+            let result = outcome.result(for: resolved, action: "control_car", log: log)
             return .result(value: result, dialog: IntentDialog(stringLiteral: result.summary))
         } catch {
             throw log.failure(error)
         }
-    }
-}
-
-struct CarControlStep: Sendable {
-    let action: String
-    let label: String
-    let params: [String: FleetControlValue]
-    let needsConfirmation: Bool
-    /// `true` when `auto_conditioning_start` was inserted automatically as a prerequisite
-    /// for another cabin setting rather than explicitly requested via `climateOn = true`.
-    let isImplicitHVACStart: Bool
-
-    init(
-        _ action: String,
-        _ label: String,
-        _ params: [String: FleetControlValue] = [:],
-        confirm: Bool = false,
-        isImplicitHVACStart: Bool = false
-    ) {
-        self.action = action
-        self.label = label
-        self.params = params
-        self.needsConfirmation = confirm
-        self.isImplicitHVACStart = isImplicitHVACStart
-    }
-
-    /// Commands safe to dispatch with `wait_for_completion=false` when Tessie reports the car is
-    /// asleep and the command is the only one being sent. A lone seat or steering wheel heat
-    /// step only happens when turning it off (turning one on also starts HVAC) or when HVAC is
-    /// already running, in which case the car is awake and the command goes out synchronously.
-    var isAsyncWakeEligible: Bool {
-        switch action {
-        case "auto_conditioning_start", "auto_conditioning_stop", "remote_defrost", "set_pet_mode",
-             "set_bioweapon_mode", "set_seat_heat", "set_seat_cool", "steering_wheel_heater":
-            true
-        default:
-            false
-        }
-    }
-
-    @discardableResult
-    func run(
-        service: FleetIntentService,
-        vin: String,
-        allowAsyncWake: Bool = false
-    ) async throws -> VehicleCommandDeliveryState {
-        try await service.runControl(
-            action: action,
-            vin: vin,
-            params: params,
-            humanName: label,
-            allowAsyncWake: allowAsyncWake
-        )
     }
 }
 
@@ -215,7 +163,7 @@ extension CabinClimateSettings {
     ) -> [CarControlStep] {
         var steps: [CarControlStep] = []
         if let target {
-            steps.append(.init("set_temps", target.label, ["driver_temp": .double(target.celsius), "passenger_temp": .double(target.celsius)]))
+            steps.append(.temperature(target.celsius, label: target.label))
         }
         if let defrost = maxDefrost {
             let label = defrost
@@ -223,12 +171,9 @@ extension CabinClimateSettings {
                 : String(localized: "max defrost off", bundle: .module, comment: "Short step label for turning max defrost off.")
             steps.append(.init("remote_defrost", label, ["on": .bool(defrost)]))
         }
-        let seatEntries: [(String, String, Int?)] = [
-            ("front_left", String(localized: "driver seat", bundle: .module, comment: "Spoken name for the driver's seat."), driverSeatHeat),
-            ("front_right", String(localized: "passenger seat", bundle: .module, comment: "Spoken name for the front passenger seat."), passengerSeatHeat)
-        ]
-        for (seat, name, requested) in seatEntries {
-            if let requested {
+        let seatEntries: [(SeatPosition, Int?)] = [(.driver, driverSeatHeat), (.passenger, passengerSeatHeat)]
+        for (position, requested) in seatEntries {
+            if let requested, let (seat, name) = position.targetSeats.first {
                 let level = min(max(requested, 0), 3)
                 let label = level > 0
                     ? String(localized: "\(name) heat \(level)", bundle: .module, comment: "Short step label for setting a seat heater level.")
@@ -237,10 +182,7 @@ extension CabinClimateSettings {
             }
         }
         if let on = steeringWheelHeat {
-            let label = on
-                ? String(localized: "steering wheel heat on", bundle: .module, comment: "Short step label for turning steering wheel heat on.")
-                : String(localized: "steering wheel heat off", bundle: .module, comment: "Short step label for turning steering wheel heat off.")
-            steps.append(.init("steering_wheel_heater", label, ["on": .bool(on)]))
+            steps.append(.steeringWheelHeat(on))
         }
         if let on = dogMode {
             let label = on
@@ -259,14 +201,7 @@ extension CabinClimateSettings {
         let requiresHVAC = target != nil || seatHeatRequested || steeringWheelHeat == true
         if climateOn == true || requiresHVAC || (startWhenEmpty && steps.isEmpty) {
             let isImplicit = climateOn != true && !steps.isEmpty
-            steps.insert(
-                .init(
-                    "auto_conditioning_start",
-                    String(localized: "climate on", bundle: .module, comment: "Short step label for turning cabin climate on."),
-                    isImplicitHVACStart: isImplicit
-                ),
-                at: 0
-            )
+            steps.insert(.climateStart(implicit: isImplicit), at: 0)
         } else if climateOn == false {
             steps.append(
                 .init(

@@ -68,6 +68,10 @@ struct WattieAppIntentsTests {
             #expect(entity.bundleIdentifier == "com.maxweinbach.TeslaSiri")
         }
 
+        let result = Self.definitions.transientEntities["VehicleCommandResultEntity"]
+        #expect(result.typeIdentifier == "VehicleCommandResultEntity")
+        #expect(result.bundleIdentifier == "com.maxweinbach.TeslaSiri")
+
         let generableNames = [
             "CarControlSettings",
             "DriveFilterCriteria"

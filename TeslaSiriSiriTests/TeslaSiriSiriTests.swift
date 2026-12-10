@@ -82,7 +82,23 @@ struct WattieSiriEvaluationTests {
         UserTurn("In Wattie, set my car to 72 degrees") {
             Loads(.required) { VehicleControlSkill }
             Calls { SetCabinTemperatureIntent }
+            Calls(.disallowed) { ControlCarIntent; UnlockOrOpenCarIntent }
+        }
+    }
+
+    static let closeTrunkUsesOnlyControlCar = SiriScenario {
+        UserTurn("In Wattie, close my rear trunk and lock the doors") {
+            Loads(.required) { VehicleControlSkill }
+            Calls { ControlCarIntent }
             Calls(.disallowed) { UnlockOrOpenCarIntent }
+        }
+    }
+
+    static let standaloneSeatCooling = SiriScenario {
+        UserTurn("In Wattie, set my driver's seat cooling to level two") {
+            Loads(.required) { VehicleControlSkill }
+            Calls { SetSeatClimateIntent.expect(level: .equals(2)) }
+            Calls(.disallowed) { ControlCarIntent; UnlockOrOpenCarIntent; SetCabinTemperatureIntent }
         }
     }
 
@@ -138,6 +154,8 @@ struct WattieSiriEvaluationTests {
             locateCarRoutesToLocateTool
             controlCarWarmUp
             standaloneTemperatureCard
+            closeTrunkUsesOnlyControlCar
+            standaloneSeatCooling
             unlockAndOpenRoutesToAuthenticatedTool
         }
     )

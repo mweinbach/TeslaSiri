@@ -1,8 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "${action} charge port on ${vehicle}": {},
-    "${action} charge port on my car": {},
+    "${action} charge port on ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${action} el puerto de carga de ${vehicle}"
+          }
+        }
+      }
+    },
+    "${action} charge port on my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${action} el puerto de carga de mi vehículo"
+          }
+        }
+      }
+    },
     "0 turns it off, 1 is low, 2 is medium, and 3 is high. \"Turn on my seat heater\" means 3.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -90,6 +108,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesiones CA / Casa"
+          }
+        }
+      }
+    },
+    "Accepted Changes": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados"
           }
         }
       }
@@ -835,8 +866,26 @@
         }
       }
     },
-    "Cancel update on ${vehicle}": {},
-    "Cancel update on my car": {},
+    "Cancel update on ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar la actualización en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Cancel update on my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar la actualización en mi vehículo"
+          }
+        }
+      }
+    },
     "Cancels a scheduled software update on the user's Tesla before it starts installing, after asking the user to confirm. It can't stop an install that's already running.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -976,6 +1025,32 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambios que Wattie puede solicitar con Controlar vehículo, sujetos a equipamiento, estado y permisos."
+          }
+        }
+      }
+    },
+    "Changes skipped after an earlier failure, in the order originally requested.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios omitidos tras un fallo anterior, en el orden en que se solicitaron."
+          }
+        }
+      }
+    },
+    "Changes the provider accepted, in order. A waking car may still be processing them.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados por el proveedor, en orden. El vehículo puede seguir procesándolos mientras se despierta."
           }
         }
       }
@@ -1201,10 +1276,46 @@
         }
       }
     },
-    "Check ${vehicle} battery": {},
-    "Check ${vehicle} mileage": {},
-    "Check ${vehicle} status": {},
-    "Check ${vehicle} tire pressure": {},
+    "Check ${vehicle} battery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la batería de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Check ${vehicle} mileage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el kilometraje de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Check ${vehicle} status": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el estado de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Check ${vehicle} tire pressure": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la presión de neumáticos de ${vehicle}"
+          }
+        }
+      }
+    },
     "Check Battery Level": {
       "comment": "FleetKit Siri/Shortcuts label from VehicleReadIntents.",
       "extractionState": "manual",
@@ -1270,14 +1381,86 @@
         }
       }
     },
-    "Check battery health for ${vehicle}": {},
-    "Check my car battery": {},
-    "Check my car battery health": {},
-    "Check my car mileage": {},
-    "Check my car status": {},
-    "Check my car tire pressure": {},
-    "Check software on ${vehicle}": {},
-    "Check software on my car": {},
+    "Check battery health for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la salud de la batería de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Check my car battery": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la batería de mi vehículo"
+          }
+        }
+      }
+    },
+    "Check my car battery health": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la salud de la batería de mi vehículo"
+          }
+        }
+      }
+    },
+    "Check my car mileage": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el kilometraje de mi vehículo"
+          }
+        }
+      }
+    },
+    "Check my car status": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el estado de mi vehículo"
+          }
+        }
+      }
+    },
+    "Check my car tire pressure": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la presión de neumáticos de mi vehículo"
+          }
+        }
+      }
+    },
+    "Check software on ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el software de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Check software on my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el software de mi vehículo"
+          }
+        }
+      }
+    },
     "Checks a Tesla vehicle's current battery percentage, estimated driving range in miles, charge limit, and active charging status. Omit the vehicle parameter to inspect the user's selected car.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -1447,7 +1630,16 @@
         }
       }
     },
-    "Close my car windows": {},
+    "Close my car windows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar las ventanillas de mi vehículo"
+          }
+        }
+      }
+    },
     "Close the motorized charge port door": {
       "comment": "FleetKit Siri/Shortcuts label from SiriAIWorkflowIntents.",
       "extractionState": "manual",
@@ -1461,7 +1653,16 @@
         }
       }
     },
-    "Close windows on ${vehicle}": {},
+    "Close windows on ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar las ventanillas de ${vehicle}"
+          }
+        }
+      }
+    },
     "Comma-separated list of open doors, windows, frunk, and trunk, such as \"Trunk, Driver window\". \"None\" when everything is closed; empty when the car didn't report it.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -1527,8 +1728,26 @@
         }
       }
     },
-    "Configure cabin climate in ${vehicle} with ${settings}": {},
-    "Configure cabin climate in my car with ${settings}": {},
+    "Configure cabin climate in ${vehicle} with ${settings}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar la climatización de ${vehicle} con ${settings}"
+          }
+        }
+      }
+    },
+    "Configure cabin climate in my car with ${settings}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar la climatización de mi vehículo con ${settings}"
+          }
+        }
+      }
+    },
     "Confirmed": {
       "comment": "FleetKit Siri/Shortcuts label from FleetSiriAITypes.",
       "extractionState": "manual",
@@ -1555,7 +1774,16 @@
         }
       }
     },
-    "Control ${vehicle} with ${changes}": {},
+    "Control ${vehicle} with ${changes}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar ${vehicle} con ${changes}"
+          }
+        }
+      }
+    },
     "Control Car": {
       "comment": "FleetKit Siri/Shortcuts label from ControlCarIntent.",
       "extractionState": "manual",
@@ -1595,7 +1823,16 @@
         }
       }
     },
-    "Control my car with ${changes}": {},
+    "Control my car with ${changes}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlar mi vehículo con ${changes}"
+          }
+        }
+      }
+    },
     "Cool": {
       "comment": "FleetKit Siri/Shortcuts label from ComfortControlIntents.",
       "extractionState": "manual",
@@ -1865,6 +2102,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado de entrega"
+          }
+        }
+      }
+    },
+    "Delivery of accepted changes only. Waking Vehicle means the provider queued them. Check Succeeded before reporting that the whole request went through.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo indica la entrega de los cambios aceptados. «Despertando vehículo» significa que el proveedor los puso en cola. Comprueba «Completado» antes de dar por hecha toda la solicitud."
           }
         }
       }
@@ -2766,8 +3016,26 @@
         }
       }
     },
-    "Find drives for ${vehicle} matching ${filter}": {},
-    "Find drives for my car matching ${filter}": {},
+    "Find drives for ${vehicle} matching ${filter}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar viajes de ${vehicle} que coincidan con ${filter}"
+          }
+        }
+      }
+    },
+    "Find drives for my car matching ${filter}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar viajes de mi vehículo que coincidan con ${filter}"
+          }
+        }
+      }
+    },
     "Finds where the user's car (or Tesla) is right now: the address or place it's parked near, shown on a map, or where it is and how fast it's going if someone is driving it. Use for \"where's my car?\" or \"where did I park?\". For past trips, use the Find Drives tool.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -2794,7 +3062,16 @@
         }
       }
     },
-    "Flash ${vehicle} lights": {},
+    "Flash ${vehicle} lights": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destellar las luces de ${vehicle}"
+          }
+        }
+      }
+    },
     "Flash Lights": {
       "comment": "Simulated command log label",
       "extractionState": "manual",
@@ -2821,7 +3098,16 @@
         }
       }
     },
-    "Flash my car lights": {},
+    "Flash my car lights": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destellar las luces de mi vehículo"
+          }
+        }
+      }
+    },
     "From": {
       "comment": "FleetKit Siri/Shortcuts label from FleetStatsAndDriveDetailIntents.",
       "extractionState": "manual",
@@ -2978,12 +3264,66 @@
         }
       }
     },
-    "Get ${period} charging stats for ${vehicle}": {},
-    "Get ${period} charging stats for my car": {},
-    "Get ${period} driving stats for ${vehicle}": {},
-    "Get ${period} driving stats for my car": {},
-    "Get ${topics} for ${vehicle}": {},
-    "Get ${topics} for my car": {},
+    "Get ${period} charging stats for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener estadísticas de carga de ${period} para ${vehicle}"
+          }
+        }
+      }
+    },
+    "Get ${period} charging stats for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener estadísticas de carga de ${period} para mi vehículo"
+          }
+        }
+      }
+    },
+    "Get ${period} driving stats for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener estadísticas de conducción de ${period} para ${vehicle}"
+          }
+        }
+      }
+    },
+    "Get ${period} driving stats for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener estadísticas de conducción de ${period} para mi vehículo"
+          }
+        }
+      }
+    },
+    "Get ${topics} for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener ${topics} de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Get ${topics} for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener ${topics} de mi vehículo"
+          }
+        }
+      }
+    },
     "Get Battery Health & Stats": {
       "comment": "FleetKit Siri/Shortcuts label from FleetStatsAndDriveDetailIntents.",
       "extractionState": "manual",
@@ -3075,12 +3415,66 @@
         }
       }
     },
-    "Get details for ${charge}": {},
-    "Get details for ${drive}": {},
-    "Get details for ${vehicle}'s latest charge": {},
-    "Get details for ${vehicle}'s latest drive": {},
-    "Get details for my car's latest charge": {},
-    "Get details for my car's latest drive": {},
+    "Get details for ${charge}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles de ${charge}"
+          }
+        }
+      }
+    },
+    "Get details for ${drive}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles de ${drive}"
+          }
+        }
+      }
+    },
+    "Get details for ${vehicle}'s latest charge": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles de la última carga de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Get details for ${vehicle}'s latest drive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles del último viaje de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Get details for my car's latest charge": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles de la última carga de mi vehículo"
+          }
+        }
+      }
+    },
+    "Get details for my car's latest drive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver detalles del último viaje de mi vehículo"
+          }
+        }
+      }
+    },
     "Gets everything recorded about one Tesla charging session: where and when, Supercharger or AC, battery before and after, energy added and drawn from the charger, charging efficiency, range added, duration, and cost. Leave the session empty for the most recent charge, such as \"how much did my last charge cost?\".": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -3172,7 +3566,16 @@
         }
       }
     },
-    "Honk ${vehicle} horn": {},
+    "Honk ${vehicle} horn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar la bocina de ${vehicle}"
+          }
+        }
+      }
+    },
     "Honk Horn": {
       "comment": "Simulated command log label",
       "extractionState": "manual",
@@ -3199,7 +3602,16 @@
         }
       }
     },
-    "Honk my car horn": {},
+    "Honk my car horn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar la bocina de mi vehículo"
+          }
+        }
+      }
+    },
     "How far the installation has gone, from 0 to 100, while installing.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -3746,7 +4158,16 @@
         }
       }
     },
-    "Lock ${vehicle}": {},
+    "Lock ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear ${vehicle}"
+          }
+        }
+      }
+    },
     "Lock Doors": {
       "comment": "App Intent, parameter, or entity property title shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -3786,7 +4207,16 @@
         }
       }
     },
-    "Lock my car": {},
+    "Lock my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear mi vehículo"
+          }
+        }
+      }
+    },
     "Locked": {
       "comment": "Summary segment indicating vehicle doors are locked.\nVehicle lock status badge: locked\nWidget security status when doors are locked.",
       "extractionState": "manual",
@@ -4476,8 +4906,26 @@
         }
       }
     },
-    "Open ${vehicle} ${trunk}": {},
-    "Open ${vehicle} frunk": {},
+    "Open ${vehicle} ${trunk}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ${trunk} de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Open ${vehicle} frunk": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el maletero delantero de ${vehicle}"
+          }
+        }
+      }
+    },
     "Open Charge Port": {
       "comment": "App enum case title or subtitle shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -4660,8 +5108,26 @@
         }
       }
     },
-    "Open my car ${trunk}": {},
-    "Open my car frunk": {},
+    "Open my car ${trunk}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ${trunk} de mi vehículo"
+          }
+        }
+      }
+    },
+    "Open my car frunk": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el maletero delantero de mi vehículo"
+          }
+        }
+      }
+    },
     "Open the rear trunk (to close a powered trunk, use Control Car)": {
       "comment": "App enum case subtitle shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -4723,6 +5189,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el maletero delantero (frunk) tras confirmar. El maletero delantero no puede cerrarse de forma remota."
+          }
+        }
+      }
+    },
+    "Opens the rear trunk or frunk after confirmation. To close a powered rear trunk, use Control Car.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el maletero trasero o delantero tras pedir confirmación. Para cerrar un maletero trasero eléctrico, usa «Controlar vehículo»."
           }
         }
       }
@@ -5117,8 +5596,26 @@
         }
       }
     },
-    "Read release notes for ${vehicle}": {},
-    "Read release notes for my car": {},
+    "Read release notes for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer notas de la versión de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Read release notes for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer notas de la versión de mi vehículo"
+          }
+        }
+      }
+    },
     "Reads a Tesla vehicle's battery health percentage, estimated degradation percentage, current usable capacity vs original new-pack capacity in kWh, estimated full-charge range at 100%, current energy remaining in kWh, lifetime energy used, phantom drain percentage, and pack voltage and module temperatures.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -5522,8 +6019,26 @@
         }
       }
     },
-    "Send ${destination} to ${vehicle}": {},
-    "Send ${destination} to my car": {},
+    "Send ${destination} to ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ${destination} a ${vehicle}"
+          }
+        }
+      }
+    },
+    "Send ${destination} to my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ${destination} a mi vehículo"
+          }
+        }
+      }
+    },
     "Send Destination to Car": {
       "comment": "FleetKit Siri/Shortcuts label from ConvenienceControlIntents.",
       "extractionState": "manual",
@@ -5589,11 +6104,56 @@
         }
       }
     },
-    "Set ${seat} ${mode} to ${level}": {},
-    "Set ${seat} ${mode} to ${level} in ${vehicle}": {},
-    "Set ${vehicle} cabin to ${temperature}": {},
-    "Set ${vehicle} charge limit to ${percent}%": {},
-    "Set ${vehicle} charging current to ${amps} A": {},
+    "Set ${seat} ${mode} to ${level}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar ${mode} de ${seat} al nivel ${level}"
+          }
+        }
+      }
+    },
+    "Set ${seat} ${mode} to ${level} in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar ${mode} de ${seat} al nivel ${level} en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Set ${vehicle} cabin to ${temperature}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar la cabina de ${vehicle} a ${temperature}"
+          }
+        }
+      }
+    },
+    "Set ${vehicle} charge limit to ${percent}%": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar el límite de carga de ${vehicle} al ${percent}%"
+          }
+        }
+      }
+    },
+    "Set ${vehicle} charging current to ${amps} A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar la corriente de carga de ${vehicle} a ${amps} A"
+          }
+        }
+      }
+    },
     "Set Car Temperature": {
       "comment": "FleetKit Siri/Shortcuts label from ClimateControlIntents.",
       "extractionState": "manual",
@@ -5711,9 +6271,36 @@
         }
       }
     },
-    "Set my car cabin to ${temperature}": {},
-    "Set my car charge limit to ${percent}%": {},
-    "Set my car charging current to ${amps} A": {},
+    "Set my car cabin to ${temperature}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar la cabina de mi vehículo a ${temperature}"
+          }
+        }
+      }
+    },
+    "Set my car charge limit to ${percent}%": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar el límite de carga de mi vehículo al ${percent}%"
+          }
+        }
+      }
+    },
+    "Set my car charging current to ${amps} A": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar la corriente de carga de mi vehículo a ${amps} A"
+          }
+        }
+      }
+    },
     "Set to install at a chosen time": {
       "comment": "App enum case title or subtitle shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -5818,12 +6405,66 @@
         }
       }
     },
-    "Show ${count} recent charges for ${vehicle}": {},
-    "Show ${count} recent charges for my car": {},
-    "Show ${count} recent drives for ${vehicle}": {},
-    "Show ${count} recent drives for my car": {},
-    "Show ${vehicle} last drive": {},
-    "Show my car last drive": {},
+    "Show ${count} recent charges for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar ${count} cargas recientes de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Show ${count} recent charges for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar ${count} cargas recientes de mi vehículo"
+          }
+        }
+      }
+    },
+    "Show ${count} recent drives for ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar ${count} viajes recientes de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Show ${count} recent drives for my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar ${count} viajes recientes de mi vehículo"
+          }
+        }
+      }
+    },
+    "Show ${vehicle} last drive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el último viaje de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Show my car last drive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el último viaje de mi vehículo"
+          }
+        }
+      }
+    },
     "Shows Location": {
       "comment": "App Intent, parameter, or entity property title shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -6058,8 +6699,26 @@
         }
       }
     },
-    "Start charging ${vehicle}": {},
-    "Start charging my car": {},
+    "Start charging ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar carga de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Start charging my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar carga de mi vehículo"
+          }
+        }
+      }
+    },
     "Start climate": {
       "comment": "Widget quick action label to start cabin climate.",
       "extractionState": "manual",
@@ -6242,10 +6901,46 @@
         }
       }
     },
-    "Stop charging ${vehicle}": {},
-    "Stop charging my car": {},
-    "Stop climate in ${vehicle}": {},
-    "Stop climate in my car": {},
+    "Stop charging ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener carga de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Stop charging my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener carga de mi vehículo"
+          }
+        }
+      }
+    },
+    "Stop climate in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar la climatización de ${vehicle}"
+          }
+        }
+      }
+    },
+    "Stop climate in my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar la climatización de mi vehículo"
+          }
+        }
+      }
+    },
     "Stopped": {
       "comment": "App enum case title or subtitle shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -7026,6 +7721,19 @@
         }
       }
     },
+    "The accepted setting or list of accepted changes. This is not a live measurement.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ajuste aceptado o la lista de cambios aceptados. No es una medición en tiempo real."
+          }
+        }
+      }
+    },
     "The car from the user's fleet account to configure. Optional; omit to use the user's currently selected car.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -7295,6 +8003,19 @@
           "stringUnit": {
             "state": "translated",
             "value": "Viaje a describir. Déjalo vacío para el viaje más reciente."
+          }
+        }
+      }
+    },
+    "The first change the provider did not confirm. Check the car before retrying.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El primer cambio que el proveedor no confirmó. Comprueba el vehículo antes de volver a intentarlo."
           }
         }
       }
@@ -8040,6 +8761,19 @@
         }
       }
     },
+    "True when the provider accepted every requested change. If false, check the summary and any unconfirmed or unsent changes.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdadero si el proveedor aceptó todos los cambios solicitados. Si es falso, consulta el resumen y los cambios sin confirmar o sin enviar."
+          }
+        }
+      }
+    },
     "Trunk": {
       "comment": "FleetKit Siri/Shortcuts label from ControlIntents.",
       "extractionState": "manual",
@@ -8053,8 +8787,26 @@
         }
       }
     },
-    "Turn Bioweapon Defense ${on} in ${vehicle}": {},
-    "Turn Bioweapon Defense ${on} in my car": {},
+    "Turn Bioweapon Defense ${on} in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Defensa Biológica a ${on} en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Turn Bioweapon Defense ${on} in my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Defensa Biológica a ${on} en mi vehículo"
+          }
+        }
+      }
+    },
     "Turn Off": {
       "comment": "FleetKit Siri/Shortcuts label from SiriInteractiveSnippetIntents.",
       "extractionState": "manual",
@@ -8107,14 +8859,86 @@
         }
       }
     },
-    "Turn Sentry Mode ${on} on ${vehicle}": {},
-    "Turn Sentry Mode ${on} on my car": {},
-    "Turn dog mode ${on} in ${vehicle}": {},
-    "Turn dog mode ${on} in my car": {},
-    "Turn max defrost ${on} in ${vehicle}": {},
-    "Turn max defrost ${on} in my car": {},
-    "Turn steering wheel heater ${on}": {},
-    "Turn steering wheel heater ${on} in ${vehicle}": {},
+    "Turn Sentry Mode ${on} on ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Modo Centinela a ${on} en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Turn Sentry Mode ${on} on my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Modo Centinela a ${on} en mi vehículo"
+          }
+        }
+      }
+    },
+    "Turn dog mode ${on} in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Modo Perro a ${on} en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Turn dog mode ${on} in my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar Modo Perro a ${on} en mi vehículo"
+          }
+        }
+      }
+    },
+    "Turn max defrost ${on} in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar desempañado máximo a ${on} en ${vehicle}"
+          }
+        }
+      }
+    },
+    "Turn max defrost ${on} in my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar desempañado máximo a ${on} en mi vehículo"
+          }
+        }
+      }
+    },
+    "Turn steering wheel heater ${on}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar calefacción del volante a ${on}"
+          }
+        }
+      }
+    },
+    "Turn steering wheel heater ${on} in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar calefacción del volante a ${on} en ${vehicle}"
+          }
+        }
+      }
+    },
     "Turns Bioweapon Defense Mode positive-pressure HEPA cabin filtration on or off on supported Tesla vehicles. Omit the vehicle parameter to target the user's selected car.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -8193,7 +9017,29 @@
         }
       }
     },
-    "Unlock ${vehicle}": {},
+    "Unconfirmed Change": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambio sin confirmar"
+          }
+        }
+      }
+    },
+    "Unlock ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear ${vehicle}"
+          }
+        }
+      }
+    },
     "Unlock Doors": {
       "comment": "App enum case title or subtitle shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -8233,7 +9079,16 @@
         }
       }
     },
-    "Unlock my car": {},
+    "Unlock my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear mi vehículo"
+          }
+        }
+      }
+    },
     "Unlock or Open Car": {
       "comment": "App Intent, parameter, or entity property title shown by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -8273,8 +9128,39 @@
         }
       }
     },
-    "Update ${vehicle}": {},
-    "Update ${vehicle} at ${startTime}": {},
+    "Unsent Changes": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios sin enviar"
+          }
+        }
+      }
+    },
+    "Update ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar ${vehicle}"
+          }
+        }
+      }
+    },
+    "Update ${vehicle} at ${startTime}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar ${vehicle} a las ${startTime}"
+          }
+        }
+      }
+    },
     "Update Available": {
       "comment": "FleetKit Siri/Shortcuts label from SoftwareUpdateEntity.",
       "extractionState": "manual",
@@ -8288,8 +9174,26 @@
         }
       }
     },
-    "Update my car": {},
-    "Update my car at ${startTime}": {},
+    "Update my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar mi vehículo"
+          }
+        }
+      }
+    },
+    "Update my car at ${startTime}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar mi vehículo a las ${startTime}"
+          }
+        }
+      }
+    },
     "Usable battery capacity compared with a new pack, as a percent. 100 means like new.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -8433,7 +9337,16 @@
         }
       }
     },
-    "Vent ${vehicle} windows": {},
+    "Vent ${vehicle} windows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilar las ventanillas de ${vehicle}"
+          }
+        }
+      }
+    },
     "Vent Tesla Windows": {
       "comment": "FleetKit Siri/Shortcuts label from ControlIntents.",
       "extractionState": "manual",
@@ -8447,7 +9360,16 @@
         }
       }
     },
-    "Vent my car windows": {},
+    "Vent my car windows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilar las ventanillas de mi vehículo"
+          }
+        }
+      }
+    },
     "Vent or close the windows. Closing requires confirmation.": {
       "comment": "FleetKit Siri/Shortcuts label from ControlCarIntent.",
       "extractionState": "manual",
@@ -8500,8 +9422,26 @@
         }
       }
     },
-    "Warm up my car": {},
-    "Warm up or start climate in ${vehicle}": {},
+    "Warm up my car": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calentar mi vehículo"
+          }
+        }
+      }
+    },
+    "Warm up or start climate in ${vehicle}": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calentar o encender la climatización de ${vehicle}"
+          }
+        }
+      }
+    },
     "Warmest battery module temperature, in degrees Fahrenheit.": {
       "comment": "FleetKit Siri/Shortcuts label from FleetStatsEntities.",
       "extractionState": "manual",

@@ -73,7 +73,8 @@ public struct UnlockOrOpenCarIntent: AppIntent, LongRunningIntent {
             let service = FleetIntentService.make()
             let resolved = try await service.resolvedVehicle(vehicle?.id)
             let steps = try Self.steps(for: actions, vehicle: resolved)
-            let result = try await runCarControl(steps, on: resolved, action: "unlock_or_open_car", service: service, log: log)
+            let outcome = try await runCarControl(steps, on: resolved, service: service)
+            let result = outcome.result(for: resolved, action: "unlock_or_open_car", log: log)
             return .result(value: result, dialog: IntentDialog(stringLiteral: result.summary))
         } catch {
             throw log.failure(error)

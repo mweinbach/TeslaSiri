@@ -315,7 +315,7 @@ public struct FleetDemoVehicleState: Codable, Equatable, Sendable {
             }
         case "set_seat_heat", "set_seat_cool":
             let level = params["level"]?.intValue ?? 0
-            let seatKey = Self.seatDisplayName(for: params["seat"]?.stringValue ?? "front_left")
+            let seatKey = Self.seatDisplayName(for: params["seat"]?.queryValue ?? "front_left")
             if level <= 0 {
                 seatHeaterLevels.removeValue(forKey: seatKey)
             } else {
@@ -335,16 +335,17 @@ public struct FleetDemoVehicleState: Codable, Equatable, Sendable {
             bioweaponModeOn = on
             if on { hvacOn = true }
         case "window_control":
-            let isVent = params["command"]?.stringValue == "vent"
+            let isVent = params["command"]?.queryValue == "vent"
             frontDriverWindowOpen = isVent
             frontPassengerWindowOpen = isVent
             rearDriverWindowOpen = isVent
             rearPassengerWindowOpen = isVent
         case "actuate_trunk":
-            if params["which_trunk"]?.stringValue == "front" {
-                frontTrunkOpen = true
-            } else {
-                rearTrunkOpen.toggle()
+            switch FleetTrunkCommand(params) {
+            case .openFront: frontTrunkOpen = true
+            case .openRear: rearTrunkOpen = true
+            case .closeRear: rearTrunkOpen = false
+            case nil: return
             }
         case "charge_port_door_open":
             chargePortDoorOpen = true
@@ -375,7 +376,7 @@ public struct FleetDemoVehicleState: Codable, Equatable, Sendable {
         case "set_sentry_mode":
             sentryModeOn = params["on"]?.booleanValue ?? true
         case "navigation_request":
-            lastNavigationDestination = params["value"]?.stringValue
+            lastNavigationDestination = params["value"]?.queryValue
         default:
             break
         }
@@ -661,36 +662,7 @@ public struct FleetDemoVehicleState: Codable, Equatable, Sendable {
         )
     }
 
-    public static let supportedControlActions = FleetControlActionsInfo(
-        actions: [
-            "door_lock",
-            "door_unlock",
-            "auto_conditioning_start",
-            "auto_conditioning_stop",
-            "set_temps",
-            "remote_defrost",
-            "set_pet_mode",
-            "set_bioweapon_mode",
-            "set_seat_heat",
-            "set_seat_cool",
-            "steering_wheel_heater",
-            "window_control",
-            "actuate_trunk",
-            "flash_lights",
-            "honk_horn",
-            "navigation_request",
-            "set_sentry_mode",
-            "charge_port_door_open",
-            "charge_port_door_close"
-        ],
-        chargeActions: [
-            "charge_start",
-            "charge_stop",
-            "set_charge_limit",
-            "set_charging_amps"
-        ],
-        schemas: [:]
-    )
+    public static let supportedControlActions = TessieControlCommand.controlActions
 
     private static func seatDisplayName(for tessieSeat: String) -> String {
         switch tessieSeat {
@@ -880,15 +852,6 @@ extension FleetControlValue {
         case .string(let value): value
         case .int(let value): String(value)
         case .double(let value): String(format: "%.1f", value)
-        case .bool(let value): value ? "true" : "false"
-        }
-    }
-
-    var stringValue: String? {
-        switch self {
-        case .string(let value): value
-        case .int(let value): String(value)
-        case .double(let value): String(value)
         case .bool(let value): value ? "true" : "false"
         }
     }

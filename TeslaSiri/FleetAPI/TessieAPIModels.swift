@@ -1,3 +1,4 @@
+import FleetKit
 import Foundation
 
 typealias TessieJSONObject = [String: JSONValue]
@@ -163,23 +164,8 @@ nonisolated struct TessieCommandResponse: Decodable {
 }
 
 nonisolated enum TessieModelAdapter {
-    static let controlActions = [
-        "actuate_trunk",
-        "auto_conditioning_start",
-        "auto_conditioning_stop",
-        "door_lock",
-        "door_unlock",
-        "flash_lights",
-        "honk_horn",
-        "navigation_request",
-        "remote_defrost",
-        "set_bioweapon_mode",
-        "set_pet_mode",
-        "set_temps",
-        "window_control"
-    ]
-
-    static let chargeActions = ["set_charge_limit"]
+    static let controlActions = TessieControlCommand.controlActions.actions
+    static let chargeActions = TessieControlCommand.controlActions.chargeActions
 
     static var capabilities: FleetCapabilities {
         FleetCapabilities(
@@ -196,16 +182,7 @@ nonisolated enum TessieModelAdapter {
         FleetControlActions(
             actions: controlActions,
             chargeActions: chargeActions,
-            schemas: [
-                "actuate_trunk": ["which_trunk"],
-                "navigation_request": ["value"],
-                "remote_defrost": ["on"],
-                "set_bioweapon_mode": ["on"],
-                "set_charge_limit": ["percent"],
-                "set_pet_mode": ["on"],
-                "set_temps": ["driver_temp", "passenger_temp"],
-                "window_control": ["command"]
-            ]
+            schemas: TessieControlCommand.controlActions.schemas
         )
     }
 

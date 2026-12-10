@@ -71,14 +71,10 @@ public struct GetVehicleInfoIntent: AppIntent, PredictableIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<VehicleStatusEntity> & ShowsSnippetIntent & ProvidesDialog {
         let log = FleetIntentLog(Self.self, vehicle: vehicle)
         do {
-            let service = FleetIntentService.make()
-            let resolved = try await service.resolvedVehicle(vehicle?.id)
             let requested = topics.isEmpty ? VehicleInfoTopic.allCases : topics
-            let snapshot = try await service.snapshot(for: resolved, topics: requested)
-            // This tool runs from the Lock Screen, so its result never carries the car's location.
-            let entity = VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+            let entity = try await FleetIntentService.make().status(for: vehicle, topics: requested)
             let answer = entity.spokenAnswer(for: requested)
-            log.success("answered \(requested.map(\.rawValue).joined(separator: ",")) for \(resolved.name)")
+            log.success("answered \(requested.map(\.rawValue).joined(separator: ",")) for \(entity.vehicleName)")
             return .result(
                 value: entity,
                 dialog: IntentDialog(stringLiteral: answer),
@@ -157,33 +153,37 @@ extension VehicleStatusEntity {
             seen = []
         }
 
+        var missing: [String] = []
         for topic in ordered where !seen.contains(topic) {
             if let sentence = sentence(for: topic) {
                 sentences.append(sentence)
+            } else {
+                missing.append(topic.spokenName)
             }
         }
         if includingLocation {
             sentences.append(locationSentence)
         }
-
-        if let updatedAt, now.timeIntervalSince(updatedAt) > 60 * 60 {
-            let age = updatedAt.formatted(.relative(presentation: .named))
-            sentences.append(
-                String(
-                    localized: "These readings are from \(age), while the car was asleep.",
-                    bundle: .module,
-                    comment: "Spoken note explaining that vehicle telemetry is older than an hour because the car is asleep."
-                )
-            )
-        }
-
-        return sentences.isEmpty
-            ? String(
+        guard !sentences.isEmpty else {
+            return String(
                 localized: "\(vehicleName) didn't report that information. Try again once the car is awake.",
                 bundle: .module,
                 comment: "Spoken fallback when requested telemetry fields are unavailable."
             )
-            : sentences.joined(separator: " ")
+        }
+        if !missing.isEmpty {
+            let list = missing.formatted(.list(type: .and))
+            sentences.append(String(localized: "No reading was available for \(list).", bundle: .module, comment: "Requested vehicle readings missing from a partial answer."))
+        }
+        if let updatedAt, updatedAt <= now {
+            if now.timeIntervalSince(updatedAt) > 60 * 60 {
+                let age = updatedAt.formatted(.relative(presentation: .named))
+                sentences.append(String(localized: "The oldest reading is from \(age).", bundle: .module, comment: "Age of the oldest requested vehicle reading."))
+            }
+        } else {
+            sentences.append(String(localized: "I couldn't verify how recent these readings are.", bundle: .module, comment: "One or more vehicle readings have no reliable timestamp."))
+        }
+        return sentences.joined(separator: " ")
     }
 
     private func sentence(for topic: VehicleInfoTopic) -> String? {

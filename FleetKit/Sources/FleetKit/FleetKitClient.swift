@@ -121,11 +121,6 @@ public enum FleetControlValue: Encodable, Sendable {
         case .bool(let value): value ? "true" : "false"
         }
     }
-
-    fileprivate var boolValue: Bool? {
-        if case .bool(let value) = self { return value }
-        return nil
-    }
 }
 
 /// Live wake/sleep status returned by Tessie's sleep-safe `/{vin}/status` endpoint.
@@ -467,54 +462,7 @@ public struct FleetIntentClient: Sendable {
 
     public func controlActions() async throws -> FleetControlActionsInfo {
         if provider == .teslascope { return TeslascopeClient.controlActions }
-        return FleetControlActionsInfo(
-            actions: [
-                "actuate_trunk",
-                "auto_conditioning_start",
-                "auto_conditioning_stop",
-                "charge_port_door_close",
-                "charge_port_door_open",
-                "charge_start",
-                "charge_stop",
-                "door_lock",
-                "door_unlock",
-                "flash_lights",
-                "honk_horn",
-                "navigation_request",
-                "remote_defrost",
-                "set_bioweapon_mode",
-                "set_pet_mode",
-                "set_seat_cool",
-                "set_seat_heat",
-                "set_sentry_mode",
-                "set_temps",
-                "steering_wheel_heater",
-                "window_control"
-            ],
-            chargeActions: [
-                "charge_port_door_close",
-                "charge_port_door_open",
-                "charge_start",
-                "charge_stop",
-                "set_charge_limit",
-                "set_charging_amps"
-            ],
-            schemas: [
-                "actuate_trunk": ["which_trunk"],
-                "navigation_request": ["value"],
-                "remote_defrost": ["on"],
-                "set_bioweapon_mode": ["on"],
-                "set_charge_limit": ["percent"],
-                "set_charging_amps": ["amps"],
-                "set_pet_mode": ["on"],
-                "set_seat_cool": ["seat", "level"],
-                "set_seat_heat": ["seat", "level"],
-                "steering_wheel_heater": ["on"],
-                "set_sentry_mode": ["on"],
-                "set_temps": ["driver_temp", "passenger_temp"],
-                "window_control": ["command"]
-            ]
-        )
+        return TessieControlCommand.controlActions
     }
 
     /// Queries Tessie's sleep-safe `/{vin}/status` endpoint without waking the car.
@@ -544,85 +492,14 @@ public struct FleetIntentClient: Sendable {
         waitForCompletion: Bool = true
     ) async throws {
         if let client = try teslascope { return try await client.runControl(action: action, vin: vin, params: params) }
-        let command: String
-        var query: [URLQueryItem] = []
-
-        switch action {
-        case "door_lock":
-            command = "lock"
-        case "door_unlock":
-            command = "unlock"
-        case "auto_conditioning_start":
-            command = "start_climate"
-        case "auto_conditioning_stop":
-            command = "stop_climate"
-        case "window_control":
-            switch params["command"]?.queryValue {
-            case "vent":
-                command = "vent_windows"
-            case "close":
-                command = "close_windows"
-            default:
-                throw FleetKitError.unsupportedAction("that window command")
-            }
-        case "actuate_trunk":
-            command = params["which_trunk"]?.queryValue == "front"
-                ? "activate_front_trunk"
-                : "activate_rear_trunk"
-        case "charge_start":
-            command = "start_charging"
-        case "charge_stop":
-            command = "stop_charging"
-        case "charge_port_door_open":
-            command = "open_charge_port"
-        case "charge_port_door_close":
-            command = "close_charge_port"
-        case "set_charge_limit":
-            command = "set_charge_limit"
-            query = requiredQuery("percent", from: params)
-        case "set_charging_amps":
-            command = "set_charging_amps"
-            query = requiredQuery("amps", from: params)
-        case "set_seat_heat", "set_seat_cool":
-            command = action
-            query = requiredQuery("seat", from: params) + requiredQuery("level", from: params)
-        case "steering_wheel_heater":
-            command = params["on"]?.boolValue == false ? "stop_steering_wheel_heater" : "start_steering_wheel_heater"
-        case "set_temps":
-            command = "set_temperatures"
-            let temperature = params["driver_temp"] ?? params["passenger_temp"]
-            guard let temperature else { throw FleetKitError.badResponse }
-            query = [URLQueryItem(name: "temperature", value: temperature.queryValue)]
-        case "remote_defrost":
-            command = params["on"]?.boolValue == false ? "stop_max_defrost" : "start_max_defrost"
-        case "set_pet_mode":
-            command = "set_climate_keeper_mode"
-            query = [URLQueryItem(name: "mode", value: params["on"]?.boolValue == false ? "0" : "2")]
-        case "set_bioweapon_mode":
-            command = "set_bioweapon_mode"
-            query = requiredQuery("on", from: params)
-        case "set_sentry_mode":
-            command = params["on"]?.boolValue == false ? "disable_sentry" : "enable_sentry"
-        case "flash_lights":
-            command = "flash"
-        case "honk_horn":
-            command = "honk"
-        case "navigation_request":
-            command = "share"
-            query = requiredQuery("value", from: params)
-            if let locale = params["locale"]?.queryValue, !locale.isEmpty {
-                query.append(URLQueryItem(name: "locale", value: locale))
-            }
-        default:
-            throw FleetKitError.unsupportedAction(action)
-        }
-
+        let command = try TessieControlCommand(action: action, params: params)
+        var query = command.query
         if !waitForCompletion {
             query.append(URLQueryItem(name: "wait_for_completion", value: "false"))
         }
 
         try await postCommand(
-            "/\(encoded(vin))/command/\(command)",
+            "/\(encoded(vin))/command/\(command.name)",
             query: query,
             timeout: waitForCompletion ? FleetKitConfig.vehicleCommandTimeout : FleetKitConfig.requestTimeout
         )
@@ -737,11 +614,6 @@ public struct FleetIntentClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return request
-    }
-
-    private func requiredQuery(_ key: String, from params: [String: FleetControlValue]) -> [URLQueryItem] {
-        guard let value = params[key] else { return [] }
-        return [URLQueryItem(name: key, value: value.queryValue)]
     }
 
     private static func logPath(_ path: String) -> String {
@@ -1075,7 +947,8 @@ private extension Dictionary where Key == String, Value == TessieValue {
         let climate = object("climate_state")
         let drive = object("drive_state")
         let vehicle = object("vehicle_state")
-        let tires = tireState?.tirePressures ?? vehicle.stateTirePressures
+        let dedicatedTires = tireState?.tirePressures
+        let tires = dedicatedTires ?? vehicle.stateTirePressures
         let chargeTime = charge.int64("timestamp").map(Self.milliseconds)
         let climateTime = climate.int64("timestamp").map(Self.milliseconds)
         let driveTime = drive.int64("timestamp").map(Self.milliseconds)
@@ -1088,10 +961,12 @@ private extension Dictionary where Key == String, Value == TessieValue {
                 case .battery, .range, .charging: chargeTime
                 case .climate: climateTime
                 case .odometer, .security: vehicleTime
-                case .tirePressure: tires?.lastMeasuredAt ?? vehicleTime
+                case .tirePressure: dedicatedTires == nil ? vehicleTime : dedicatedTires?.lastMeasuredAt
                 }
             }
-            updatedAt = (topicTimes + (includesLocation ? [driveTime] : [])).compactMap { $0 }.min()
+            let times = topicTimes + (includesLocation ? [driveTime] : [])
+            // A missing timestamp leaves freshness unknown even if the other readings are recent.
+            updatedAt = times.contains(nil) ? nil : times.compactMap { $0 }.min()
         } else {
             updatedAt = [chargeTime, climateTime, driveTime, vehicleTime].compactMap { $0 }.max()
         }

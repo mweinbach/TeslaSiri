@@ -523,7 +523,6 @@ public struct AdjustSnippetClimateIntent: AppIntent, LongRunningIntent {
         guard resolved.vin == vehicle.id, scope == service.sessionScopeID else {
             throw FleetKitError.api(String(localized: "This car is no longer available.", bundle: .module, comment: "Error when interactive Siri climate card targets a vehicle no longer on the account"))
         }
-        let observation = await service.cachedClimateSnapshot(vin: resolved.vin)
         let previous = ClimateCommandReceipt.latest(vin: resolved.vin, scope: scope, group: service.appGroupIdentifier)
         let turnOffRequested = turnOff
         let targetF = targetFahrenheit
@@ -551,39 +550,19 @@ public struct AdjustSnippetClimateIntent: AppIntent, LongRunningIntent {
                 ? String(localized: "Waking \(resolved.name) to turn off climate.", bundle: .module, comment: "Status message while waking named car to turn off climate")
                 : String(localized: "Climate is off.", bundle: .module, comment: "Status message when cabin climate is off")
         } else if let targetF {
-            let runningAnchor: Date?
-            if let cardInteractionID, previous?.interactionID == cardInteractionID,
-               previous?.recentlyStarted(observation: observation) == true {
-                runningAnchor = previous?.startedAt
-            } else {
-                runningAnchor = await service.climateRunningAnchor(vin: resolved.vin)
-            }
-            let shouldStartClimate = runningAnchor == nil
-            let celsius = SetCabinTemperatureIntent.targetCelsius(
-                for: Measurement(value: targetF, unit: .fahrenheit)
+            let celsius = SetCabinTemperatureIntent.targetCelsius(for: Measurement(value: targetF, unit: .fahrenheit))
+            let label = FleetKitFormatting.temperature(targetF, inFahrenheit: true, fractionLength: 0)
+            let outcome = try await runCarControl(
+                [.climateStart(implicit: true), .temperature(celsius, label: label)],
+                on: resolved,
+                service: service,
+                progressDescription: String(localized: "Updating cabin temperature in \(resolved.name)", bundle: .module, comment: "Background task description while updating cabin target temperature")
             )
-            try await performSandboxAwareBackgroundTask(
-                description: String(localized: "Updating cabin temperature in \(resolved.name)", bundle: .module, comment: "Background task description while updating cabin target temperature")
-            ) {
-                if shouldStartClimate {
-                    try await service.runControl(
-                        action: "auto_conditioning_start",
-                        vin: resolved.vin,
-                        humanName: String(localized: "starting climate", bundle: .module, comment: "Action phrase for starting climate in error messages")
-                    )
-                }
-                guard scope == service.sessionScopeID else { throw FleetKitError.sessionExpired }
-                try await service.runControl(
-                    action: "set_temps",
-                    vin: resolved.vin,
-                    params: ["driver_temp": .double(celsius), "passenger_temp": .double(celsius)],
-                    humanName: String(localized: "setting the cabin temperature", bundle: .module, comment: "Action phrase for setting cabin temperature in error messages")
-                )
-            }
-            startedAt = shouldStartClimate ? .now : runningAnchor
-            target = celsius
-            deliveryState = .confirmed
-            summary = String(localized: "Cabin target updated.", bundle: .module, comment: "Status message after changing cabin target temperature")
+            startedAt = outcome.startedClimate ? .now : outcome.existingStartAnchor
+            target = outcome.acceptedTarget
+            deliveryState = outcome.deliveryState
+            summary = outcome.partialFailureSummary(vehicleName: resolved.name)
+                ?? String(localized: "Cabin target updated.", bundle: .module, comment: "Status message after changing cabin target temperature")
         } else {
             deliveryState = try await performSandboxAwareBackgroundTask(
                 description: String(localized: "Starting climate in \(resolved.name)", bundle: .module, comment: "Background task description while starting cabin climate")

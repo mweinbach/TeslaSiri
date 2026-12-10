@@ -53,19 +53,16 @@ public struct GetBatteryLevelIntent: AppIntent, PredictableIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<VehicleStatusEntity> & ProvidesDialog {
         let log = FleetIntentLog(Self.self, vehicle: vehicle)
         do {
-            let service = FleetIntentService.make()
-            let resolved = try await service.resolvedVehicle(vehicle?.id)
-            let snapshot = try await service.snapshot(vin: resolved.vin)
-            let entity = VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+            let entity = try await FleetIntentService.make().status(for: vehicle, topics: [.battery, .range, .charging])
 
-            let isCharging = snapshot.chargingState?.lowercased() == "charging"
+            let isCharging = entity.chargingState == .charging
             let dialogText: String
             switch (entity.batteryPercent, entity.batteryRangeMiles, isCharging) {
             case let (percent?, range?, true):
                 let percentText = FleetKitFormatting.percent(percent)
                 let rangeText = FleetKitFormatting.distance(miles: range, usesMetric: entity.usesMetric, fractionLength: 0)
                 dialogText = String(
-                    localized: "\(resolved.name) is at \(percentText) (\(rangeText) range) and charging.",
+                    localized: "\(entity.vehicleName) is at \(percentText) (\(rangeText) range) and charging.",
                     bundle: .module,
                     comment: "Siri battery readout with percentage, range, and active charging."
                 )
@@ -73,33 +70,33 @@ public struct GetBatteryLevelIntent: AppIntent, PredictableIntent {
                 let percentText = FleetKitFormatting.percent(percent)
                 let rangeText = FleetKitFormatting.distance(miles: range, usesMetric: entity.usesMetric, fractionLength: 0)
                 dialogText = String(
-                    localized: "\(resolved.name) is at \(percentText) (\(rangeText) range).",
+                    localized: "\(entity.vehicleName) is at \(percentText) (\(rangeText) range).",
                     bundle: .module,
                     comment: "Siri battery readout with percentage and range."
                 )
             case let (percent?, nil, true):
                 let percentText = FleetKitFormatting.percent(percent)
                 dialogText = String(
-                    localized: "\(resolved.name) is at \(percentText) and charging.",
+                    localized: "\(entity.vehicleName) is at \(percentText) and charging.",
                     bundle: .module,
                     comment: "Siri battery readout with percentage and active charging."
                 )
             case let (percent?, nil, false):
                 let percentText = FleetKitFormatting.percent(percent)
                 dialogText = String(
-                    localized: "\(resolved.name) is at \(percentText).",
+                    localized: "\(entity.vehicleName) is at \(percentText).",
                     bundle: .module,
                     comment: "Siri battery readout with percentage only."
                 )
             case (nil, _, true):
                 dialogText = String(
-                    localized: "\(resolved.name) is charging at an unknown battery level.",
+                    localized: "\(entity.vehicleName) is charging at an unknown battery level.",
                     bundle: .module,
                     comment: "Siri battery readout when charging but percentage is unavailable."
                 )
             case (nil, _, false):
                 dialogText = String(
-                    localized: "\(resolved.name) is at an unknown battery level.",
+                    localized: "\(entity.vehicleName) is at an unknown battery level.",
                     bundle: .module,
                     comment: "Siri battery readout when percentage is unavailable."
                 )
@@ -167,20 +164,17 @@ public struct GetVehicleMileageIntent: AppIntent, PredictableIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<VehicleStatusEntity> & ProvidesDialog {
         let log = FleetIntentLog(Self.self, vehicle: vehicle)
         do {
-            let service = FleetIntentService.make()
-            let resolved = try await service.resolvedVehicle(vehicle?.id)
-            let snapshot = try await service.snapshot(vin: resolved.vin)
-            let entity = VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+            let entity = try await FleetIntentService.make().status(for: vehicle, topics: [.odometer])
             let dialogText: String
             if let mileage = entity.odometerDisplay {
                 dialogText = String(
-                    localized: "\(resolved.name)'s odometer is \(mileage).",
+                    localized: "\(entity.vehicleName)'s odometer is \(mileage).",
                     bundle: .module,
                     comment: "Siri readout for vehicle odometer distance."
                 )
             } else {
                 dialogText = String(
-                    localized: "\(resolved.name)'s odometer reading is unavailable.",
+                    localized: "\(entity.vehicleName)'s odometer reading is unavailable.",
                     bundle: .module,
                     comment: "Siri fallback when vehicle odometer distance is unavailable."
                 )
@@ -248,20 +242,17 @@ public struct GetTirePressureIntent: AppIntent, PredictableIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<VehicleStatusEntity> & ProvidesDialog {
         let log = FleetIntentLog(Self.self, vehicle: vehicle)
         do {
-            let service = FleetIntentService.make()
-            let resolved = try await service.resolvedVehicle(vehicle?.id)
-            let snapshot = try await service.snapshot(vin: resolved.vin)
-            let entity = VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+            let entity = try await FleetIntentService.make().status(for: vehicle, topics: [.tirePressure])
             let dialogText: String
             if let tires = entity.tireSummary {
                 dialogText = String(
-                    localized: "\(resolved.name)'s tire pressure: \(tires).",
+                    localized: "\(entity.vehicleName)'s tire pressure: \(tires).",
                     bundle: .module,
                     comment: "Siri readout for vehicle tire pressures."
                 )
             } else {
                 dialogText = String(
-                    localized: "\(resolved.name) has no recent tire pressure reading.",
+                    localized: "\(entity.vehicleName) has no recent tire pressure reading.",
                     bundle: .module,
                     comment: "Siri fallback when tire pressure readings are unavailable."
                 )
@@ -330,22 +321,12 @@ public struct GetVehicleStatusIntent: AppIntent, PredictableIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<VehicleStatusEntity> & ShowsSnippetIntent & ProvidesDialog {
         let log = FleetIntentLog(Self.self, vehicle: vehicle)
         do {
-            let service = FleetIntentService.make()
-            let resolved = try await service.resolvedVehicle(vehicle?.id)
-            let snapshot = try await service.snapshot(vin: resolved.vin)
-            // This tool runs from the Lock Screen, so its result never carries the car's location.
-            let entity = VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+            let entity = try await FleetIntentService.make().status(for: vehicle, topics: VehicleInfoTopic.allCases)
 
-            log.success("status snippet for \(resolved.name)")
+            log.success("status snippet for \(entity.vehicleName)")
             return .result(
                 value: entity,
-                dialog: IntentDialog(
-                    LocalizedStringResource(
-                        "Here's the latest on \(resolved.name).",
-                        bundle: FleetKitLocalization.bundleDescription,
-                        comment: "Short spoken introduction when presenting a vehicle status card."
-                    )
-                ),
+                dialog: IntentDialog(stringLiteral: entity.spokenAnswer(for: [.battery, .range, .security])),
                 snippetIntent: VehicleStatusSnippetIntent(status: entity, topics: VehicleInfoTopic.allCases)
             )
         } catch {

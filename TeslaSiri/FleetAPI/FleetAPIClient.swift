@@ -539,63 +539,10 @@ struct FleetAPIClient {
         vin: String,
         params: [String: JSONValue] = [:]
     ) async throws -> FleetAPIPage<[String: JSONValue]> {
-        let commandName: String
-        var queryItems: [URLQueryItem] = []
-
-        switch action {
-        case "door_lock": commandName = "lock"
-        case "door_unlock": commandName = "unlock"
-        case "auto_conditioning_start": commandName = "start_climate"
-        case "auto_conditioning_stop": commandName = "stop_climate"
-        case "window_control":
-            guard params["command"]?.tessieStringValue == "vent" else {
-                throw FleetAPIError.unsupportedFeature(
-                    String(
-                        localized: "That window command",
-                        comment: "Feature phrase interpolated into the unsupported feature error message when an unsupported window action is requested"
-                    )
-                )
-            }
-            commandName = "vent_windows"
-        case "actuate_trunk":
-            commandName = params["which_trunk"]?.tessieStringValue == "front"
-                ? "activate_front_trunk"
-                : "activate_rear_trunk"
-        case "set_charge_limit":
-            commandName = "set_charge_limit"
-            queryItems = [try queryItem("percent", params: params)]
-        case "set_temps":
-            commandName = "set_temperatures"
-            guard let temperature = params["driver_temp"] ?? params["passenger_temp"] else {
-                throw FleetAPIError.missingData(requestID: nil)
-            }
-            queryItems = [URLQueryItem(name: "temperature", value: temperature.tessieStringValue)]
-        case "remote_defrost":
-            commandName = params["on"]?.tessieBoolValue == false ? "stop_max_defrost" : "start_max_defrost"
-        case "set_pet_mode":
-            commandName = "set_climate_keeper_mode"
-            queryItems = [URLQueryItem(name: "mode", value: params["on"]?.tessieBoolValue == false ? "0" : "2")]
-        case "set_bioweapon_mode":
-            commandName = "set_bioweapon_mode"
-            queryItems = [try queryItem("on", params: params)]
-        case "charge_port_door_open": commandName = "open_charge_port"
-        case "charge_port_door_close": commandName = "close_charge_port"
-        case "charge_start": commandName = "start_charging"
-        case "charge_stop": commandName = "stop_charging"
-        case "set_sentry_mode":
-            commandName = params["on"]?.tessieBoolValue == false ? "disable_sentry" : "enable_sentry"
-        case "flash_lights": commandName = "flash"
-        case "honk_horn": commandName = "honk"
-        case "navigation_request":
-            commandName = "share"
-            queryItems = [try queryItem("value", params: params)]
-        default:
-            throw FleetAPIError.unsupportedFeature(action)
-        }
-
+        let control = try TessieControlCommand(action: action, params: params.mapValues { try $0.controlValue() })
         return try await command(
-            path: "/\(encoded(vin))/command/\(commandName)",
-            queryItems: queryItems
+            path: "/\(encoded(vin))/command/\(control.name)",
+            queryItems: control.query
         )
     }
 
@@ -893,13 +840,6 @@ struct FleetAPIClient {
             )
         }
         return page(["result": .bool(true)], requestID: response.requestID)
-    }
-
-    private func queryItem(_ name: String, params: [String: JSONValue]) throws -> URLQueryItem {
-        guard let value = params[name]?.tessieStringValue else {
-            throw FleetAPIError.missingData(requestID: nil)
-        }
-        return URLQueryItem(name: name, value: value)
     }
 
     @concurrent

@@ -227,6 +227,8 @@ final class DemoSiriVerificationRunner {
                 let state = sandbox.demoState()
                 try Self.expect(applied.succeeded && state.locked && state.hvacOn && abs(state.targetTempF - 71.6) < 0.1,
                                 "Expected the default demo car locked and conditioning to 22°C")
+                try Self.expect(applied.acceptedChanges?.count == 3 && applied.unconfirmedChange == nil && applied.unsentChanges == [],
+                                "Expected three accepted controls and no outstanding changes")
                 return applied.summary
             }
 
@@ -296,6 +298,17 @@ final class DemoSiriVerificationRunner {
 
                 _ = try await OpenTrunkIntent(trunk: .rear).perform()
                 try Self.expect(sandbox.demoState().rearTrunkOpen, "Expected rear trunk open")
+
+                _ = try await UnlockOrOpenCarIntent(actions: [.openTrunk]).perform()
+                try Self.expect(sandbox.demoState().rearTrunkOpen, "Repeating open closed the trunk")
+                let close = ControlCarIntent()
+                let changes = CarControlSettings()
+                changes.closeTrunk = true
+                close.changes = changes
+                for _ in 0..<2 {
+                    _ = try await close.perform()
+                    try Self.expect(!sandbox.demoState().rearTrunkOpen, "Close failed or reopened the trunk")
+                }
 
                 _ = try await OpenFrunkIntent().perform()
                 try Self.expect(sandbox.demoState().frontTrunkOpen, "Expected frunk open")

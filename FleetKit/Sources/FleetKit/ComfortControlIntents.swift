@@ -20,15 +20,15 @@ public enum SeatPosition: String, AppEnum, Sendable {
         .rearRight: DisplayRepresentation(title: "Rear Right Seat", subtitle: "Second row, behind the passenger")
     ]
 
-    /// Tessie `seat` values this position maps to.
-    var tessieSeats: [String] {
+    /// Expand a paired request before dispatch so each seat gets a distinct result.
+    var targetSeats: [(key: String, name: String)] {
         switch self {
-        case .driver: ["front_left"]
-        case .passenger: ["front_right"]
-        case .frontSeats: ["front_left", "front_right"]
-        case .rearLeft: ["rear_left"]
-        case .rearCenter: ["rear_center"]
-        case .rearRight: ["rear_right"]
+        case .driver: [("front_left", spokenName)]
+        case .passenger: [("front_right", spokenName)]
+        case .frontSeats: SeatPosition.driver.targetSeats + SeatPosition.passenger.targetSeats
+        case .rearLeft: [("rear_left", spokenName)]
+        case .rearCenter: [("rear_center", spokenName)]
+        case .rearRight: [("rear_right", spokenName)]
         }
     }
 
@@ -157,44 +157,16 @@ public struct SetSeatClimateIntent: AppIntent, LongRunningIntent, PredictableInt
                 )
             }
             let action = targetMode == .heat ? "set_seat_heat" : "set_seat_cool"
-            let humanName = targetMode == .heat
-                ? String(localized: "the seat heater", bundle: .module, comment: "Feature name in unsupported-action errors for seat heating.")
-                : String(localized: "seat cooling", bundle: .module, comment: "Feature name in unsupported-action errors for seat cooling.")
-
             if targetMode == .cool, resolved.hasSeatCooling == false {
-                throw FleetKitError.unsupportedAction(humanName)
-            }
-            let available = try await service.controlActions(for: resolved)
-            guard available.supports(action) else {
-                throw FleetKitError.unsupportedAction(humanName)
+                throw FleetKitError.unsupportedAction(
+                    String(localized: "seat cooling", bundle: .module, comment: "Feature name in unsupported-action errors for seat cooling.")
+                )
             }
             let verb = targetMode == .heat
                 ? String(localized: "heat", bundle: .module, comment: "Short noun for seat heating in status labels.")
                 : String(localized: "cooling", bundle: .module, comment: "Short noun for seat cooling in status labels.")
-            var steps: [CarControlStep] = []
-            if clamped > 0 {
-                // Seat heat and cooling only run while HVAC is on.
-                steps.append(.init(
-                    "auto_conditioning_start",
-                    String(localized: "climate on", bundle: .module, comment: "Short step label for turning cabin climate on."),
-                    isImplicitHVACStart: true
-                ))
-            }
-            for tessieSeat in targetSeat.tessieSeats {
-                let seatName: String = switch tessieSeat {
-                case "front_left":
-                    String(localized: "driver seat", bundle: .module, comment: "Spoken name for the driver's seat.")
-                case "front_right":
-                    String(localized: "passenger seat", bundle: .module, comment: "Spoken name for the front passenger seat.")
-                case "rear_left":
-                    String(localized: "rear left seat", bundle: .module, comment: "Spoken name for the rear left seat.")
-                case "rear_center":
-                    String(localized: "rear middle seat", bundle: .module, comment: "Spoken name for the rear center seat.")
-                case "rear_right":
-                    String(localized: "rear right seat", bundle: .module, comment: "Spoken name for the rear right seat.")
-                default:
-                    tessieSeat.replacingOccurrences(of: "_", with: " ")
-                }
+            var steps: [CarControlStep] = clamped > 0 ? [.climateStart(implicit: true)] : []
+            for (tessieSeat, seatName) in targetSeat.targetSeats {
                 let stepLabel = clamped > 0
                     ? String(localized: "\(seatName) \(verb) \(clamped)", bundle: .module, comment: "Short step label for setting a seat heater or cooler to a numeric level.")
                     : String(localized: "\(seatName) \(verb) off", bundle: .module, comment: "Short step label for turning a seat heater or cooler off.")
@@ -204,18 +176,10 @@ public struct SetSeatClimateIntent: AppIntent, LongRunningIntent, PredictableInt
                     ["seat": .string(tessieSeat), "level": .int(clamped)]
                 ))
             }
-            let plan = await CarControlPlan.make(steps, service: service, vin: resolved.vin)
-
-            let outcome = try await performSandboxAwareBackgroundTask(
-                description: String(
-                    localized: "Setting seat climate in \(resolved.name)",
-                    bundle: .module,
-                    comment: "Progress label while adjusting seat heating or cooling."
-                )
-            ) {
-                try await CarControlStepRunner.run(plan, service: service, vin: resolved.vin)
-            }
-
+            let outcome = try await runCarControl(
+                steps, on: resolved, service: service,
+                progressDescription: String(localized: "Setting seat climate in \(resolved.name)", bundle: .module, comment: "Progress label while adjusting seat heating or cooling.")
+            )
             let confirmedSummary = if clamped == 0 {
                 targetMode == .heat
                     ? String(localized: "Turned off \(targetSeat.spokenName) heat in \(resolved.name).", bundle: .module, comment: "Siri confirmation after turning off seat heating.")
@@ -228,28 +192,13 @@ public struct SetSeatClimateIntent: AppIntent, LongRunningIntent, PredictableInt
             let wakingAction = targetMode == .heat
                 ? String(localized: "turn off \(targetSeat.spokenName) heat", bundle: .module, comment: "Infinitive action phrase in wake-up message for turning off seat heat.")
                 : String(localized: "turn off \(targetSeat.spokenName) cooling", bundle: .module, comment: "Infinitive action phrase in wake-up message for turning off seat cooling.")
-            let summary = outcome.partialFailureSummary(vehicleName: resolved.name)
-                ?? outcome.deliveryState.summary(
-                    vehicleName: resolved.name,
-                    wakingAction: wakingAction,
-                    confirmed: confirmedSummary
-                )
-            let result = VehicleCommandResultEntity(
-                vehicle: resolved,
-                action: action,
-                succeeded: outcome.failure == nil,
-                deliveryState: outcome.deliveryState,
-                appliedValue: outcome.failure == nil
-                    ? String(localized: "\(targetSeat.spokenName) \(clamped)", bundle: .module, comment: "Applied value summarizing seat name and climate level.")
-                    : outcome.acceptedDetail,
-                summary: summary
+            let result = outcome.result(
+                for: resolved, action: action, log: log,
+                appliedValue: String(localized: "\(targetSeat.spokenName) \(clamped)", bundle: .module, comment: "Applied value summarizing seat name and climate level."),
+                confirmed: confirmedSummary,
+                wakingAction: wakingAction
             )
-            if let failure = outcome.failure {
-                _ = log.failure(failure.error)
-            } else {
-                log.success("\(action) \(targetSeat.rawValue)=\(clamped) on \(resolved.name) (\(outcome.deliveryState.rawValue))")
-            }
-            return .result(value: result, dialog: IntentDialog(stringLiteral: summary))
+            return .result(value: result, dialog: IntentDialog(stringLiteral: result.summary))
         } catch {
             throw log.failure(error)
         }
@@ -326,54 +275,24 @@ public struct SetSteeringWheelHeaterIntent: AppIntent, LongRunningIntent, Predic
             let service = FleetIntentService.make()
             let resolved = try await service.resolvedVehicle(vehicle?.id)
             let enable = on
-            let available = try await service.controlActions(for: resolved)
-            let featureName = String(localized: "the steering wheel heater", bundle: .module, comment: "Feature name for the heated steering wheel in error messages.")
-            guard available.supports("steering_wheel_heater") else {
-                throw FleetKitError.unsupportedAction(featureName)
-            }
-            let shouldStartClimate: Bool
-            if enable {
-                shouldStartClimate = !(await service.isClimateLikelyRunning(vin: resolved.vin))
-            } else {
-                shouldStartClimate = false
-            }
-            let deliveryState = try await performSandboxAwareBackgroundTask(
-                description: enable
+            var steps: [CarControlStep] = enable ? [.climateStart(implicit: true)] : []
+            steps.append(.steeringWheelHeat(enable))
+            let outcome = try await runCarControl(
+                steps, on: resolved, service: service,
+                progressDescription: enable
                     ? String(localized: "Turning on steering wheel heater in \(resolved.name)", bundle: .module, comment: "Progress label while turning on the steering wheel heater.")
                     : String(localized: "Turning off steering wheel heater in \(resolved.name)", bundle: .module, comment: "Progress label while turning off the steering wheel heater.")
-            ) {
-                if shouldStartClimate {
-                    try await service.runControl(
-                        action: "auto_conditioning_start",
-                        vin: resolved.vin,
-                        humanName: String(localized: "starting climate", bundle: .module, comment: "Action name used in vehicle command error messages for starting climate.")
-                    )
-                }
-                return try await service.runControl(
-                    action: "steering_wheel_heater",
-                    vin: resolved.vin,
-                    params: ["on": .bool(enable)],
-                    humanName: featureName,
-                    allowAsyncWake: !enable
-                )
-            }
+            )
             let confirmedSummary = enable
                 ? String(localized: "The steering wheel heater is on in \(resolved.name).", bundle: .module, comment: "Siri confirmation after turning on the steering wheel heater.")
                 : String(localized: "The steering wheel heater is off in \(resolved.name).", bundle: .module, comment: "Siri confirmation after turning off the steering wheel heater.")
-            let summary = deliveryState.summary(
-                vehicleName: resolved.name,
-                wakingAction: String(localized: "turn off the steering wheel heater", bundle: .module, comment: "Infinitive action phrase in wake-up message for turning off the steering wheel heater."),
-                confirmed: confirmedSummary
-            )
-            let result = VehicleCommandResultEntity(
-                vehicle: resolved,
-                action: "steering_wheel_heater",
-                deliveryState: deliveryState,
+            let result = outcome.result(
+                for: resolved, action: "steering_wheel_heater", log: log,
                 appliedValue: enable ? "on" : "off",
-                summary: summary
+                confirmed: confirmedSummary,
+                wakingAction: String(localized: "turn off the steering wheel heater", bundle: .module, comment: "Infinitive action phrase in wake-up message for turning off the steering wheel heater.")
             )
-            log.success("steering wheel heater \(enable ? "on" : "off") on \(resolved.name) (\(deliveryState.rawValue))")
-            return .result(value: result, dialog: IntentDialog(stringLiteral: summary))
+            return .result(value: result, dialog: IntentDialog(stringLiteral: result.summary))
         } catch {
             throw log.failure(error)
         }

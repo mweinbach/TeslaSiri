@@ -10,6 +10,16 @@ nonisolated enum JSONValue: Codable, Hashable, Sendable {
     case array([JSONValue])
     case null
 
+    func controlValue() throws -> FleetControlValue {
+        switch self {
+        case .string(let text): .string(text)
+        case .integer(let number): .int(number)
+        case .double(let number): .double(number)
+        case .bool(let flag): .bool(flag)
+        case .object, .array, .null: throw FleetAPIError.missingData(requestID: nil)
+        }
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
 

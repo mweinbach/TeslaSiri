@@ -58,16 +58,25 @@ public struct VehicleCommandResultEntity: TransientAppEntity {
     public var action: String
 
     /// Whether the connected provider accepted the command for delivery to the vehicle.
-    @Property(title: "Succeeded", description: "Whether the vehicle provider accepted the command. Check Delivery State to see whether the car already confirmed it or is waking from sleep.")
+    @Property(title: "Succeeded", description: "True when the provider accepted every requested change. If false, check the summary and any unconfirmed or unsent changes.")
     public var succeeded: Bool
 
     /// Whether the car already confirmed the command or is waking from sleep while the provider applies it.
-    @Property(title: "Delivery State", description: "Confirmed when the car already acknowledged the command, or Waking Vehicle when the car was asleep and the provider accepted the request to wake it and apply the change.")
+    @Property(title: "Delivery State", description: "Delivery of accepted changes only. Waking Vehicle means the provider queued them. Check Succeeded before reporting that the whole request went through.")
     public var deliveryState: VehicleCommandDeliveryState
 
     /// Optional human-readable target value applied by the command (such as `"80%"` or `"70°F (21.1°C)"`).
-    @Property(title: "Applied Value", description: "The value the command set, such as \"80%\" or \"21.5°C\". Empty for commands without a value.")
+    @Property(title: "Applied Value", description: "The accepted setting or list of accepted changes. This is not a live measurement.")
     public var appliedValue: String?
+
+    @Property(title: "Accepted Changes", description: "Changes the provider accepted, in order. A waking car may still be processing them.")
+    public var acceptedChanges: [String]?
+
+    @Property(title: "Unconfirmed Change", description: "The first change the provider did not confirm. Check the car before retrying.")
+    public var unconfirmedChange: String?
+
+    @Property(title: "Unsent Changes", description: "Changes skipped after an earlier failure, in the order originally requested.")
+    public var unsentChanges: [String]?
 
     /// Concise summary suitable for multi-step Siri AI reasoning and Shortcuts chaining.
     @Property(title: "Summary", description: "One sentence describing what happened, suitable to tell the user.")

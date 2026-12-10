@@ -101,14 +101,14 @@ private struct TeslascopeCommand {
         var body = [String: FleetControlValue]()
         switch action {
         case "actuate_trunk":
-            switch (params["which_trunk"]?.stringValue, params["command"]?.stringValue ?? "open") {
-            case ("front", "open"): name = "openFrunk"
-            case ("rear", "open"): name = "openTrunk"
-            case ("rear", "close"): name = "closeTrunk"
-            default: throw invalidParameters
+            switch FleetTrunkCommand(params) {
+            case .openFront: name = "openFrunk"
+            case .openRear: name = "openTrunk"
+            case .closeRear: name = "closeTrunk"
+            case nil: throw invalidParameters
             }
         case "window_control":
-            switch params["command"]?.stringValue {
+            switch params["command"]?.queryValue {
             case "vent": name = "ventWindows"
             case "close": name = "closeWindows"
             default: throw invalidParameters
@@ -138,7 +138,7 @@ private struct TeslascopeCommand {
         case "set_seat_heat":
             // Tesla's Fleet API reserves index 3 for the second-row left backrest.
             let seats = ["front_left": 0, "front_right": 1, "rear_left": 2, "rear_center": 4, "rear_right": 5]
-            guard let seat = params["seat"]?.stringValue.flatMap({ seats[$0] }),
+            guard let seat = params["seat"].map(\.queryValue).flatMap({ seats[$0] }),
                   let value = params["level"]?.numericValue, let level = Int(exactly: value),
                   (0...3).contains(level) else { throw invalidParameters }
             name = "setSeatHeater"

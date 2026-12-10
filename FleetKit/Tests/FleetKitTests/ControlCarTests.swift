@@ -10,6 +10,47 @@ struct ControlCarTests {
         return (200, FleetKitFixtures.commandResponse())
     }
 
+    @Test func repeatingAnOpenOrCloseNeverReversesTheRearTrunk() async throws {
+        try await withSandboxTestContext(mode: .demoVehicle, preset: .mildCommute, accessToken: nil) { sandbox, _, requests in
+            try await FleetIntentService.$sandboxConfirmationRecorder.withValue({ _ in }) {
+                let open = UnlockOrOpenCarIntent(actions: [.openTrunk])
+                let close = ControlCarIntent()
+                let changes = CarControlSettings()
+                changes.closeTrunk = true
+                close.changes = changes
+                for _ in 0..<2 {
+                    _ = try await open.perform()
+                    #expect(sandbox.demoState().rearTrunkOpen)
+                }
+                for _ in 0..<2 {
+                    _ = try await close.perform()
+                    #expect(!sandbox.demoState().rearTrunkOpen)
+                }
+            }
+            #expect(requests().isEmpty)
+        }
+    }
+
+    @Test func malformedTrunkAndMissingCommandParametersAreRejectedBeforeDispatch() async throws {
+        try await withIsolatedFleetService(responder: Self.respond) { requests in
+            let service = FleetIntentService.make()
+            let invalid: [(String, [String: FleetControlValue])] = [
+                ("actuate_trunk", [:]),
+                ("actuate_trunk", ["which_trunk": .string("rear"), "command": .string("toggle")]),
+                ("actuate_trunk", ["which_trunk": .string("front"), "command": .string("close")]),
+                ("set_sentry_mode", [:]),
+                ("set_charge_limit", [:]),
+                ("navigation_request", ["value": .string("  ")])
+            ]
+            for (action, params) in invalid {
+                await #expect(throws: FleetKitError.self) {
+                    try await service.runControl(action: action, vin: "VIN-1", params: params, humanName: action)
+                }
+            }
+            #expect(!requests().contains { $0.httpMethod == "POST" })
+        }
+    }
+
     @Test func resolvesDefaultAndStartsHVACOnceBeforeSettingTargetAndLocking() async throws {
         try await withIsolatedFleetService(selectedVIN: "VIN-2", responder: Self.respond) { requests in
             let intent = ControlCarIntent()
@@ -22,6 +63,9 @@ struct ControlCarTests {
 
             let value = try #require(try await intent.perform().value)
             #expect(value.succeeded && value.vin == "VIN-2")
+            #expect(value.acceptedChanges == ["climate on", "22.0°C", "lock doors"])
+            #expect(value.unconfirmedChange == nil)
+            #expect(value.unsentChanges == [])
             #expect(requests().compactMap { $0.url?.path } == ["/vehicles", "/VIN-2/command/start_climate", "/VIN-2/command/set_temperatures", "/VIN-2/command/lock"])
             let query = requests().compactMap(\.url).first { $0.lastPathComponent == "set_temperatures" }?.query()
             #expect(query == "temperature=22.0")
@@ -134,7 +178,7 @@ struct ControlCarTests {
                 try #require(try await intent.perform().value)
             }
             #expect(result.succeeded && result.action == "unlock_or_open_car")
-            #expect(events.withLock { $0 } == ["confirmation", "unlock", "activate_front_trunk", "disable_sentry"])
+            #expect(events.withLock { $0 } == ["confirmation", "unlock", "open_front_trunk", "disable_sentry"])
         }
     }
 
@@ -221,6 +265,9 @@ struct ControlCarTests {
             intent.changes = changes
             let value = try #require(try await intent.perform().value)
             #expect(!value.succeeded)
+            #expect(value.acceptedChanges == ["climate on"])
+            #expect(value.unconfirmedChange == "22.0°C")
+            #expect(value.unsentChanges == ["lock doors"])
             #expect(value.appliedValue == "climate on")
             #expect(value.summary.contains("22.0°C"))
             #expect(requests().filter { $0.httpMethod == "POST" }.compactMap { $0.url?.lastPathComponent } == ["start_climate", "set_temperatures"])

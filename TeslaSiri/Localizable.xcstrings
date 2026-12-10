@@ -663,6 +663,19 @@
         }
       }
     },
+    "Accepted Changes" : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios aceptados"
+          }
+        }
+      }
+    },
     "Account" : {
       "comment" : "QA Diagnostics account section title; intentionally kept in English.",
       "shouldTranslate" : false
@@ -2395,6 +2408,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambios"
+          }
+        }
+      }
+    },
+    "Changes skipped after an earlier failure, in the order originally requested." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios omitidos tras un fallo anterior, en el orden en que se solicitaron."
+          }
+        }
+      }
+    },
+    "Changes the provider accepted, in order. A waking car may still be processing them." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios aceptados por el proveedor, en orden. El vehículo puede seguir procesándolos mientras se despierta."
           }
         }
       }
@@ -4255,6 +4294,19 @@
     "Delete" : {
       "comment" : "QA Diagnostics developer-only label intentionally kept in English.",
       "shouldTranslate" : false
+    },
+    "Delivery of accepted changes only. Waking Vehicle means the provider queued them. Check Succeeded before reporting that the whole request went through." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo indica la entrega de los cambios aceptados. «Despertando vehículo» significa que el proveedor los puso en cola. Comprueba «Completado» antes de dar por hecha toda la solicitud."
+          }
+        }
+      }
     },
     "Delivery State" : {
       "comment" : "FleetKit Siri/Shortcuts label from FleetSiriAITypes.",
@@ -9658,6 +9710,19 @@
         }
       }
     },
+    "Opens the rear trunk or frunk after confirmation. To close a powered rear trunk, use Control Car." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el maletero trasero o delantero tras pedir confirmación. Para cerrar un maletero trasero eléctrico, usa «Controlar vehículo»."
+          }
+        }
+      }
+    },
     "Outside" : {
       "comment" : "Vehicle dashboard, telemetry, or 3D showroom label.",
       "extractionState" : "stale",
@@ -13789,11 +13854,25 @@
     },
     "That window command" : {
       "comment" : "Feature phrase interpolated into the unsupported feature error message when an unsupported window action is requested",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ese comando de ventanillas"
+          }
+        }
+      }
+    },
+    "The accepted setting or list of accepted changes. This is not a live measurement." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ajuste aceptado o la lista de cambios aceptados. No es una medición en tiempo real."
           }
         }
       }
@@ -14067,6 +14146,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viaje a describir. Déjalo vacío para el viaje más reciente."
+          }
+        }
+      }
+    },
+    "The first change the provider did not confirm. Check the car before retrying." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El primer cambio que el proveedor no confirmó. Comprueba el vehículo antes de volver a intentarlo."
           }
         }
       }
@@ -15441,6 +15533,19 @@
         }
       }
     },
+    "True when the provider accepted every requested change. If false, check the summary and any unconfirmed or unsent changes." : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdadero si el proveedor aceptó todos los cambios solicitados. Si es falso, consulta el resumen y los cambios sin confirmar o sin enviar."
+          }
+        }
+      }
+    },
     "trunk" : {
       "comment" : "Spoken name for the rear trunk.",
       "extractionState" : "manual",
@@ -15915,6 +16020,19 @@
         }
       }
     },
+    "Unconfirmed Change" : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio sin confirmar"
+          }
+        }
+      }
+    },
     "University" : {
       "comment" : "Search keywords for university places",
       "localizations" : {
@@ -16198,6 +16316,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desconectado"
+          }
+        }
+      }
+    },
+    "Unsent Changes" : {
+      "comment" : "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios sin enviar"
           }
         }
       }

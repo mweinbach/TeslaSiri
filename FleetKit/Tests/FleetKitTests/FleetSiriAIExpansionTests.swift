@@ -100,7 +100,8 @@ struct FleetSiriAIExpansionTests {
         let status = VehicleStatusEntity(snapshot: snapshot, vehicleName: "Roadrunner")
         let later = Date(timeIntervalSince1970: 1_710_000_000 + 3 * 60 * 60)
         let answer = status.spokenAnswer(for: [.battery], now: later)
-        #expect(answer.contains("while the car was asleep"))
+        #expect(answer.contains("The oldest reading is from"))
+        #expect(!answer.contains("asleep"))
     }
 
     // MARK: - Comfort and charging controls
@@ -151,8 +152,8 @@ struct FleetSiriAIExpansionTests {
             #expect(OpenTrunkIntent(trunk: .front).trunk == .front)
 
             let paths = requests().compactMap { $0.url?.path }
-            #expect(paths.filter { $0 == "/VIN-1/command/activate_rear_trunk" }.count == 1)
-            #expect(paths.filter { $0 == "/VIN-1/command/activate_front_trunk" }.count == 1)
+            #expect(paths.filter { $0 == "/VIN-1/command/open_rear_trunk" }.count == 1)
+            #expect(paths.filter { $0 == "/VIN-1/command/open_front_trunk" }.count == 1)
         }
     }
 

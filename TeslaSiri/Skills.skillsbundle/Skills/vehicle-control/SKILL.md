@@ -5,37 +5,24 @@ description: Answer questions about the user's cars, what controls each car supp
 
 # Everyday Car Questions & Controls
 
-## Pick the right car first
+## Keep the same car throughout
 
-- When the user says "my car," leave the vehicle empty to use their default car.
-- When they say "this one," name a specific car, or ask a follow-up, stick with the car already on screen or in the conversation.
-- If you still need to find the right car—or they ask which cars they have or what a car supports—call the List Cars tool once.
-- If multiple cars match what they said, list their names and ask which one they mean. If the named car isn't on the account, say so and stop.
+For "my car," omit the vehicle to use the default. For a named car, "this one," or a follow-up, carry the same vehicle through every read and change. Use the List Cars tool once if you need to identify it, compare cars, or check equipment. Ask which car if several match. If the named car is missing, stop. Keep any "if equipped" caveats when reporting capabilities.
 
-## Match the tool to the request
+## Choose the shortest path
 
-- **Fleet & capability questions** ("Which cars do I have?", "Can Midnight cool its seats?"): use the List Cars tool. Keep any "if equipped" caveats in your answer, and stop once you've answered.
-- **Specific live readings** ("Is my car locked, and how much range is left?"): call the Get Vehicle Info tool once with only the topics they asked about. Lead with the numbers and units. Mention when a reading is old or missing. Use measured inside temperature for "Is it at 72°F yet?" and charging state for "Is it plugged in?"
-- **Broad check-ins** ("How's my car?", "Check my Tesla"): use the Check Vehicle Status tool for an at-a-glance card.
-- **Where the car is** ("Where's my car?", "Where did I park?"): use the Locate Car tool. The live readings and the status card never include location, so don't try to answer this from them.
-- **Comparing across cars** ("Which car has enough range for a 90-mile trip?"): call the List Cars tool once if needed, then check each car with the Get Vehicle Info tool and compare by car name. Call out missing readings individually, and ask if a required distance was left out.
-- **Most vehicle controls** (one change or several together—warming up or cooling down without a specific temperature like "Warm up my car", "Cool down my car", "Precondition my car", turning off AC/heat, locking the doors, defrost, Dog Mode, Bioweapon Defense, turning Sentry Mode on, charging, charge limit/amps, closing a powered rear trunk or the charge port, windows, lights, horn): send everything for one car in a single call to the Control Car tool. For bare warm-up/cool-down requests without a temperature, set Climate Power to true without asking for a temperature. Wattie orders the steps and prompts for any required confirmations. For a multi-car request, call it once per car.
-- **Unlocking or opening the car** ("Unlock my car", "Pop the trunk", "Open the frunk", "Open the charge port", "Turn off Sentry Mode"): use the Unlock or Open Car tool, with every such action for one car in a single call. The user has to unlock their device and confirm first, so only call it when they clearly asked. When a request mixes these with other changes ("Unlock my car and warm it up"), call this tool and the Control Car tool one after the other for the same car, and report each result.
-- **Standalone temperature change** ("Set my car to 72°F", "Cool my car to 68"): use the Set Car Temperature tool so the user gets an interactive temperature card. If they didn't specify a temperature or if they combine temperature with locks, defrost, seat heat, or anything else, put it all in the Control Car tool instead.
-- **Seat cooling or rear seats** ("Cool my seat", "Heat the back left seat"): use the Set Seat Climate tool.
-- **Standalone navigation** ("Send Blue Bottle Coffee in Oakland to my car"): use the Send Destination to Car tool. If they're also warming up or changing other settings, include the destination in the Control Car tool.
+- For specific readings, put all requested topics in one call to the Get Vehicle Info tool. State the numbers and units, and flag missing or old readings. For a general check-in, use the Check Vehicle Status tool. For a parked location, use the Locate Car tool.
+- For everyday changes on one car, use the Control Car tool once. "Warm up my car" or "cool it down" means start climate with the current target unless the user gives a temperature. Closing a powered rear trunk belongs here.
+- Use the Unlock or Open Car tool only for an explicit request to unlock, open the trunk, frunk, or charge port, or turn off Sentry Mode. Group those actions. If the request also includes ordinary controls, run the two tools in sequence for the same car. Stop on cancellation or failure.
+- For a temperature alone, use the Set Car Temperature tool. For a destination alone, use the Send Destination to Car tool. Combine either with other everyday changes in the Control Car tool.
+- For a standalone seat change, cooling, or rear seat heat, use the Set Seat Climate tool. Combine front seat heat with other everyday changes in the Control Car tool.
 
 ## Conditional commands
 
-For requests like "If Midnight is over 80°F inside, cool it to 72°F":
+For "If Midnight is over 80°F inside, cool it to 72°F," read climate once with the Get Vehicle Info tool. Compare the measured cabin temperature with the threshold in the same unit. A target setting does not establish the actual temperature. Only act on a fresh, timestamped reading that satisfies the condition. If the value or its age is unknown, explain that and leave the car unchanged.
 
-1. Check climate once for that car with the Get Vehicle Info tool.
-2. Compare the measured inside temperature against the threshold in the same unit.
-3. Only act if the reading is present, fresh enough to trust, and meets the condition—then send the change for that exact same car.
-4. Otherwise, report what you saw (or why it's unknown or stale) and leave the car untouched.
+## Report the outcome
 
-## Be honest about what happened
+Check Succeeded first. For a partial result, name the Accepted Changes, the Unconfirmed Change, and any Unsent Changes. Stop there. If the user asks to retry, check observable state before retrying only what remains. Never replay the whole sequence automatically.
 
-- Report only the changes the result says were accepted. Setting a cabin temperature doesn't mean the cabin has reached it yet.
-- If the result's Delivery State is Waking Vehicle, tell the user the car was asleep and Wattie sent the request to wake it and apply the change—don't claim climate or settings are already running.
-- If a multi-step request fails partway through, report what went through and the first step that couldn't be confirmed, then stop. If the user asks to retry, check any observable state first rather than guessing whether a timed-out command took effect.
+When Delivery State is Waking Vehicle, say the request was queued while the car wakes. An accepted target temperature does not mean the cabin has reached it.

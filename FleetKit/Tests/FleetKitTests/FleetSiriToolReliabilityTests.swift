@@ -391,7 +391,7 @@ struct FleetSiriToolReliabilityTests {
         try await withIsolatedFleetService(responder: { request in
             switch request.url?.path {
             case "/vehicles": (200, Data(FleetKitFixtures.tessieVehiclesJSON.utf8))
-            case "/VIN-1/command/activate_rear_trunk": (200, Data(#"{"result":true}"#.utf8))
+            case "/VIN-1/command/close_rear_trunk": (200, Data(#"{"result":true}"#.utf8))
             default: (404, Data())
             }
         }) { requests in
@@ -408,7 +408,7 @@ struct FleetSiriToolReliabilityTests {
             #expect(confirmed.withLock { $0 })
             #expect(result.succeeded)
             #expect(result.appliedValue == "close trunk")
-            #expect(requests().contains { $0.url?.path == "/VIN-1/command/activate_rear_trunk" })
+            #expect(requests().contains { $0.url?.path == "/VIN-1/command/close_rear_trunk" })
         }
 
         // Unsupported vehicle: trunk close, seat cooling, and standalone navigation all fail BEFORE any command POST.

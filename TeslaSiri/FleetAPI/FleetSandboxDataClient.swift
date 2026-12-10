@@ -92,7 +92,7 @@ struct FleetSandboxDataClient: FleetDataLoading {
             return try await liveClient.runControl(action: action, vin: vin, params: params)
         }
 
-        let controlParams = Self.convertParameters(params)
+        let controlParams = try params.mapValues { try $0.controlValue() }
         let vehicleName = mode == .demoVehicle ? sandbox.demoState().displayName : FleetKitLog.vin(vin)
         sandbox.recordSimulatedControl(
             action: action,
@@ -515,25 +515,6 @@ struct FleetSandboxDataClient: FleetDataLoading {
                 autopilot: item.fsd
             )
         }
-    }
-
-    static func convertParameters(_ params: [String: JSONValue]) -> [String: FleetControlValue] {
-        var converted: [String: FleetControlValue] = [:]
-        for (key, value) in params {
-            switch value {
-            case .string(let text):
-                converted[key] = .string(text)
-            case .integer(let number):
-                converted[key] = .int(number)
-            case .double(let number):
-                converted[key] = .double(number)
-            case .bool(let flag):
-                converted[key] = .bool(flag)
-            case .object, .array, .null:
-                break
-            }
-        }
-        return converted
     }
 
     private func makePage<Value>(

@@ -120,6 +120,13 @@ public struct FleetIntentService: Sendable {
         return try await withSession { try await client.snapshot(vin: vin) }
     }
 
+    /// Lock Screen reads share topic selection and always omit position. Locate Car authenticates separately.
+    func status(for vehicle: VehicleEntity?, topics: [VehicleInfoTopic]) async throws -> VehicleStatusEntity {
+        let resolved = try await resolvedVehicle(vehicle?.id)
+        let snapshot = try await snapshot(for: resolved, topics: topics)
+        return VehicleStatusEntity(snapshot: snapshot, vehicleName: resolved.name, includesLocation: false)
+    }
+
     func snapshot(
         for vehicle: FleetVehicleInfo,
         topics: [VehicleInfoTopic],

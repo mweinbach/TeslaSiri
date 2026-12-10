@@ -1537,6 +1537,16 @@
         }
       }
     },
+    "Accepted Changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados"
+          }
+        }
+      }
+    },
     "Account and Mode": {
       "comment": "FleetKit Siri/Shortcuts label from SiriInteractiveSnippetIntents.",
       "localizations": {
@@ -2856,6 +2866,26 @@
         }
       }
     },
+    "Changes skipped after an earlier failure, in the order originally requested.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios omitidos tras un fallo anterior, en el orden en que se solicitaron."
+          }
+        }
+      }
+    },
+    "Changes the provider accepted, in order. A waking car may still be processing them.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados por el proveedor, en orden. El vehículo puede seguir procesándolos mientras se despierta."
+          }
+        }
+      }
+    },
     "Charge Limit": {
       "comment": "FleetKit Siri/Shortcuts label from ControlCarIntent, VehicleStatusEntity.",
       "localizations": {
@@ -4016,7 +4046,8 @@
             "value": "Confirmado si el vehículo ya respondió, o Despertando vehículo si estaba en reposo."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Control ${vehicle} with ${changes}": {
       "comment": "App Intents parameter summary shown in the Shortcuts app.",
@@ -4410,6 +4441,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado de entrega"
+          }
+        }
+      }
+    },
+    "Delivery of accepted changes only. Waking Vehicle means the provider queued them. Check Succeeded before reporting that the whole request went through.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo indica la entrega de los cambios aceptados. «Despertando vehículo» significa que el proveedor los puso en cola. Comprueba «Completado» antes de dar por hecha toda la solicitud."
           }
         }
       }
@@ -6524,7 +6565,8 @@
             "value": "Esto es lo último de %@."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Highest speed reached during the drive, in miles per hour.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
@@ -6753,6 +6795,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Orden de los resultados. Déjalo vacío para ver los más recientes primero."
+          }
+        }
+      }
+    },
+    "I couldn't verify how recent these readings are.": {
+      "comment": "One or more vehicle readings have no reliable timestamp.",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pude comprobar la antigüedad de estas lecturas."
           }
         }
       }
@@ -8322,6 +8375,17 @@
         }
       }
     },
+    "No reading was available for %@.": {
+      "comment": "Requested vehicle readings missing from a partial answer.",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay datos de %@."
+          }
+        }
+      }
+    },
     "No recent drives were found for %@.": {
       "comment": "Siri answer when a vehicle has no recent drives.",
       "localizations": {
@@ -9208,7 +9272,8 @@
             "value": "Abre el maletero trasero o delantero del Tesla tras confirmar. Si el trasero eléctrico está abierto, lo cierra. El delantero no cierra a distancia."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Opens the frunk, the front storage compartment under the hood, after asking the user to confirm. The frunk can't be closed remotely.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
@@ -9217,6 +9282,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el maletero delantero (frunk) tras confirmar. El maletero delantero no puede cerrarse de forma remota."
+          }
+        }
+      }
+    },
+    "Opens the rear trunk or frunk after confirmation. To close a powered rear trunk, use Control Car.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el maletero trasero o delantero tras pedir confirmación. Para cerrar un maletero trasero eléctrico, usa «Controlar vehículo»."
           }
         }
       }
@@ -13142,6 +13217,16 @@
         }
       }
     },
+    "The accepted setting or list of accepted changes. This is not a live measurement.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ajuste aceptado o la lista de cambios aceptados. No es una medición en tiempo real."
+          }
+        }
+      }
+    },
     "The account or command mode changed. Ask for the car again.": {
       "comment": "Error when interactive Siri climate card session scope no longer matches active account",
       "localizations": {
@@ -13417,6 +13502,16 @@
         }
       }
     },
+    "The first change the provider did not confirm. Check the car before retrying.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El primer cambio que el proveedor no confirmó. Comprueba el vehículo antes de volver a intentarlo."
+          }
+        }
+      }
+    },
     "The front storage compartment under the hood": {
       "comment": "FleetKit Siri/Shortcuts label from ControlIntents.",
       "localizations": {
@@ -13494,6 +13589,17 @@
         }
       }
     },
+    "The oldest reading is from %@.": {
+      "comment": "Age of the oldest requested vehicle reading.",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura más antigua es de %@."
+          }
+        }
+      }
+    },
     "The owner's name for the car that charged, such as \"Midnight\".": {
       "comment": "Entity property description read by Siri and Shortcuts.",
       "localizations": {
@@ -13561,7 +13667,7 @@
       }
     },
     "The parameters for %@ are invalid.": {
-      "comment": "Error when parameters for a Teslascope command are invalid",
+      "comment": "Error when parameters for a Teslascope command are invalid\nInvalid vehicle command parameters.",
       "localizations": {
         "es": {
           "stringUnit": {
@@ -13723,7 +13829,8 @@
             "value": "Valor establecido por el comando, como «80%» o «21,5 °C»."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "There are no active cars on your account.": {
       "comment": "Siri spoken summary when no active vehicles are found.",
@@ -13756,7 +13863,8 @@
             "value": "Estas lecturas son de %@, mientras el vehículo estaba en reposo."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "This car is no longer available.": {
       "comment": "Error when interactive Siri climate card targets a vehicle no longer on the account",
@@ -14288,6 +14396,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "True para encender o preacondicionar la climatización; false para apagarla. Fijar temperatura también la enciende."
+          }
+        }
+      }
+    },
+    "True when the provider accepted every requested change. If false, check the summary and any unconfirmed or unsent changes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdadero si el proveedor aceptó todos los cambios solicitados. Si es falso, consulta el resumen y los cambios sin confirmar o sin enviar."
           }
         }
       }
@@ -14931,6 +15049,16 @@
         }
       }
     },
+    "Unconfirmed Change": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambio sin confirmar"
+          }
+        }
+      }
+    },
     "Unknown": {
       "comment": "Placeholder when a vehicle's software version is unavailable.",
       "localizations": {
@@ -15103,6 +15231,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desconectado"
+          }
+        }
+      }
+    },
+    "Unsent Changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios sin enviar"
           }
         }
       }
@@ -16263,7 +16401,8 @@
             "value": "Si el proveedor aceptó el comando. Consulta Estado de entrega para ver si ya se confirmó."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Whether this was a Tesla Supercharger (DC fast charging) session rather than AC charging at home or a destination charger.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
@@ -18782,7 +18921,8 @@
             "value": "ajustar la temperatura de cabina"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "setting the charge limit": {
       "comment": "Action name used in vehicle command error messages for setting the charge limit.",
@@ -19035,7 +19175,8 @@
             "value": "la calefacción de asientos"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "the steering wheel heater": {
       "comment": "Feature name for the heated steering wheel in error messages.",
@@ -19046,7 +19187,8 @@
             "value": "la calefacción del volante"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "time": {
       "comment": "Spotlight keyword for time",

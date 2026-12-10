@@ -373,11 +373,11 @@ public enum TrunkPosition: String, AppEnum, Sendable {
     }
 }
 
-/// Shortcuts and App Shortcuts intent. Siri AI uses the Control Car tool.
+/// Shortcuts and App Shortcuts intent. Siri uses Unlock or Open Car.
 public struct OpenTrunkIntent: AppIntent, PredictableIntent {
     public static let title: LocalizedStringResource = "Open Tesla Trunk or Frunk"
     public static let description = IntentDescription(
-        "Opens the car's rear trunk or its frunk (the front trunk under the hood), after asking the user to confirm. On cars with a powered liftgate, using it on an open rear trunk closes it. The frunk can't be closed remotely.",
+        "Opens the rear trunk or frunk after confirmation. To close a powered rear trunk, use Control Car.",
         searchKeywords: ["trunk", "frunk", "front trunk", "rear trunk", "liftgate", "hatch", "boot", "hood"]
     )
     public static let isDiscoverable = true
@@ -468,6 +468,9 @@ public struct OpenTrunkIntent: AppIntent, PredictableIntent {
     ) async throws -> VehicleCommandResultEntity {
         let service = FleetIntentService.make()
         let resolved = try await service.resolvedVehicle(vehicle?.id)
+        guard resolved.canActuateTrunks != false else {
+            throw FleetKitError.unsupportedAction(trunk.spokenName)
+        }
         let confirmDialog = switch trunk {
         case .rear:
             IntentDialog(
@@ -515,7 +518,7 @@ public struct OpenTrunkIntent: AppIntent, PredictableIntent {
 }
 
 /// Kept so saved shortcuts that open the frunk keep working. Not a Siri tool:
-/// Siri AI uses Control Car; Shortcuts and App Shortcuts use Open Tesla Trunk or Frunk.
+/// Siri uses Unlock or Open Car. Shortcuts can also use Open Tesla Trunk or Frunk.
 public struct OpenFrunkIntent: AppIntent, PredictableIntent {
     public static let title: LocalizedStringResource = "Open Tesla Frunk"
     public static let description = IntentDescription(

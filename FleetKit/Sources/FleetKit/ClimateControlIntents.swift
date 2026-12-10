@@ -188,62 +188,23 @@ public struct SetCabinTemperatureIntent: AppIntent, LongRunningIntent, Predictab
             let resolved = try await service.resolvedVehicle(vehicle?.id)
 
             let targetCelsius = Self.targetCelsius(for: temperature)
-            let runningAnchor = await service.climateRunningAnchor(vin: resolved.vin)
-            let shouldStartClimate = runningAnchor == nil
-
-            // Keep this two-step sequence synchronous (under `LongRunningIntent` + `commandTimeout`)
-            // rather than firing two `wait_for_completion=false` requests at a sleeping car,
-            // which could race or drop `set_temps` before HVAC starts.
-            try await performSandboxAwareBackgroundTask(
-                description: String(
-                    localized: "Setting cabin temperature in \(resolved.name)",
-                    bundle: .module,
-                    comment: "Progress label while setting cabin temperature."
-                )
-            ) {
-                if shouldStartClimate {
-                    try await service.runControl(
-                        action: "auto_conditioning_start",
-                        vin: resolved.vin,
-                        humanName: String(localized: "starting climate", bundle: .module, comment: "Action name used in vehicle command error messages for starting climate.")
-                    )
-                }
-                try await service.runControl(
-                    action: "set_temps",
-                    vin: resolved.vin,
-                    params: [
-                        "driver_temp": .double(targetCelsius),
-                        "passenger_temp": .double(targetCelsius)
-                    ],
-                    humanName: String(localized: "setting the cabin temperature", bundle: .module, comment: "Action name used in vehicle command error messages for setting cabin temperature.")
-                )
-            }
-
             let applied = Measurement(value: targetCelsius, unit: UnitTemperature.celsius)
                 .converted(to: temperature.unit)
                 .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
-            let summary = shouldStartClimate
+            let outcome = try await runCarControl(
+                [.climateStart(implicit: true), .temperature(targetCelsius, label: applied)],
+                on: resolved,
+                service: service,
+                progressDescription: String(localized: "Setting cabin temperature in \(resolved.name)", bundle: .module, comment: "Progress label while setting cabin temperature.")
+            )
+            let confirmed = outcome.startedClimate
                 ? String(localized: "Started climate and set \(resolved.name)'s cabin to \(applied).", bundle: .module, comment: "Siri confirmation after starting climate and setting a target temperature.")
                 : String(localized: "Set \(resolved.name)'s cabin to \(applied).", bundle: .module, comment: "Siri confirmation after changing the cabin target temperature.")
-            let result = VehicleCommandResultEntity(
-                vehicle: resolved,
-                action: "set_temps",
-                appliedValue: applied,
-                summary: summary
-            )
-            log.success("\(shouldStartClimate ? "started climate and " : "")set \(resolved.name) cabin to \(targetCelsius)°C")
+            let result = outcome.result(for: resolved, action: "set_temps", log: log, appliedValue: applied, confirmed: confirmed)
             return .result(
                 value: result,
-                dialog: IntentDialog(stringLiteral: summary),
-                snippetIntent: ClimateControlSnippetIntent(
-                    vehicle: VehicleEntity(id: resolved.vin, name: resolved.name),
-                    appliedSummary: summary,
-                    scope: scope,
-                    running: true,
-                    targetCelsius: targetCelsius,
-                    confirmedStart: shouldStartClimate,
-                    existingStartAnchor: runningAnchor
-                )
+                dialog: IntentDialog(stringLiteral: result.summary),
+                snippetIntent: outcome.climateCard(for: resolved, scope: scope, summary: result.summary)
             )
         } catch {
             throw log.failure(error)

@@ -1,6 +1,6 @@
 {
   "sourceLanguage": "en",
-  "version": "1.0",
+  "version": "1.1",
   "strings": {
     "${action} charge port on ${vehicle}": {
       "comment": "App Intents parameter summary shown in the Shortcuts app.",
@@ -125,6 +125,19 @@
         }
       },
       "generatesSymbol": false
+    },
+    "Accepted Changes": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados"
+          }
+        }
+      }
     },
     "Account and Mode": {
       "comment": "FleetKit Siri/Shortcuts label from SiriInteractiveSnippetIntents.",
@@ -1108,6 +1121,32 @@
         }
       },
       "generatesSymbol": false
+    },
+    "Changes skipped after an earlier failure, in the order originally requested.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios omitidos tras un fallo anterior, en el orden en que se solicitaron."
+          }
+        }
+      }
+    },
+    "Changes the provider accepted, in order. A waking car may still be processing them.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios aceptados por el proveedor, en orden. El vehículo puede seguir procesándolos mientras se despierta."
+          }
+        }
+      }
     },
     "Charge Limit": {
       "comment": "FleetKit Siri/Shortcuts label from ControlCarIntent, VehicleStatusEntity.",
@@ -2217,6 +2256,19 @@
         }
       },
       "generatesSymbol": false
+    },
+    "Delivery of accepted changes only. Waking Vehicle means the provider queued them. Check Succeeded before reporting that the whole request went through.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo indica la entrega de los cambios aceptados. «Despertando vehículo» significa que el proveedor los puso en cola. Comprueba «Completado» antes de dar por hecha toda la solicitud."
+          }
+        }
+      }
     },
     "Destination": {
       "comment": "Fallback destination address label on drive card\nFallback destination address on drive timeline",
@@ -5406,6 +5458,19 @@
       },
       "generatesSymbol": false
     },
+    "Opens the rear trunk or frunk after confirmation. To close a powered rear trunk, use Control Car.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el maletero trasero o delantero tras pedir confirmación. Para cerrar un maletero trasero eléctrico, usa «Controlar vehículo»."
+          }
+        }
+      }
+    },
     "Outside Temperature": {
       "comment": "FleetKit Siri/Shortcuts label from DriveEntity, VehicleStatusEntity.",
       "extractionState": "manual",
@@ -8086,6 +8151,19 @@
       },
       "generatesSymbol": false
     },
+    "The accepted setting or list of accepted changes. This is not a live measurement.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ajuste aceptado o la lista de cambios aceptados. No es una medición en tiempo real."
+          }
+        }
+      }
+    },
     "The car from the user's fleet account to configure. Optional; omit to use the user's currently selected car.": {
       "comment": "App Intent or parameter description used by Siri and Shortcuts.",
       "extractionState": "manual",
@@ -8358,6 +8436,19 @@
         }
       },
       "generatesSymbol": false
+    },
+    "The first change the provider did not confirm. Check the car before retrying.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El primer cambio que el proveedor no confirmó. Comprueba el vehículo antes de volver a intentarlo."
+          }
+        }
+      }
     },
     "The front storage compartment under the hood": {
       "comment": "FleetKit Siri/Shortcuts label from ControlIntents.",
@@ -9111,6 +9202,19 @@
       },
       "generatesSymbol": false
     },
+    "True when the provider accepted every requested change. If false, check the summary and any unconfirmed or unsent changes.": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdadero si el proveedor aceptó todos los cambios solicitados. Si es falso, consulta el resumen y los cambios sin confirmar o sin enviar."
+          }
+        }
+      }
+    },
     "Trunk": {
       "comment": "FleetKit Siri/Shortcuts label from ControlIntents.",
       "extractionState": "manual",
@@ -9375,6 +9479,19 @@
         }
       }
     },
+    "Unconfirmed Change": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambio sin confirmar"
+          }
+        }
+      }
+    },
     "Unlock ${vehicle}": {
       "comment": "App Intents parameter summary shown in the Shortcuts app.",
       "localizations": {
@@ -9474,6 +9591,19 @@
         }
       },
       "generatesSymbol": false
+    },
+    "Unsent Changes": {
+      "comment": "Vehicle command result or Shortcuts description in FleetKit.",
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios sin enviar"
+          }
+        }
+      }
     },
     "Update ${vehicle}": {
       "comment": "App Intents parameter summary shown in the Shortcuts app.",

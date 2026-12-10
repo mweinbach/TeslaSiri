@@ -421,71 +421,19 @@ public struct ConfigureCabinClimateIntent: AppIntent, LongRunningIntent {
             let scope = service.sessionScopeID
             let resolved = try await service.resolvedVehicle(vehicle?.id)
             let steps = settings.controlSteps(climateOn: nil, startWhenEmpty: true)
-            let available = try await service.controlActions(for: resolved)
-            if let unavailable = steps.first(where: { !available.supports($0.action) }) {
-                throw FleetKitError.unsupportedAction(unavailable.label)
-            }
-            if settings.enablePetMode == false {
-                try await confirmWithSafetyGate(
-                    dialog: IntentDialog(
-                        LocalizedStringResource(
-                            "Turn off dog mode in \(resolved.name)?",
-                            bundle: FleetKitLocalization.bundleDescription,
-                            comment: "Confirmation prompt before disabling Dog Mode."
-                        )
-                    )
-                )
-            }
-
-            let plan = await CarControlPlan.make(steps, service: service, vin: resolved.vin)
-            let targetCelsius = settings.roundedTargetCelsius
-            let outcome = try await performSandboxAwareBackgroundTask(
-                description: String(
-                    localized: "Configuring cabin climate in \(resolved.name)",
-                    bundle: .module,
-                    comment: "Progress label while configuring cabin climate."
-                )
-            ) {
-                try await CarControlStepRunner.run(plan, service: service, vin: resolved.vin)
-            }
-
-            let detail = outcome.acceptedDetail
-            let deliveryState = outcome.deliveryState
-            let partialSummary = outcome.partialFailureSummary(vehicleName: resolved.name)
-            let summary = partialSummary ?? deliveryState.summary(
-                vehicleName: resolved.name,
-                wakingAction: String(localized: "apply: \(detail)", bundle: .module, comment: "Infinitive action phrase in wake-up message listing requested car controls."),
-                confirmed: String(localized: "Configured \(resolved.name) (\(detail)).", bundle: .module, comment: "Siri confirmation after configuring multiple cabin climate settings.")
+            let outcome = try await runCarControl(
+                steps, on: resolved, service: service,
+                progressDescription: String(localized: "Configuring cabin climate in \(resolved.name)", bundle: .module, comment: "Progress label while configuring cabin climate.")
             )
-            let result = VehicleCommandResultEntity(
-                vehicle: resolved,
-                action: "configure_cabin_climate",
-                succeeded: outcome.failure == nil,
-                deliveryState: deliveryState,
-                appliedValue: detail,
-                summary: summary
+            let result = outcome.result(
+                for: resolved, action: "configure_cabin_climate", log: log,
+                confirmed: String(localized: "Configured \(resolved.name) (\(outcome.acceptedDetail)).", bundle: .module, comment: "Siri confirmation after configuring multiple cabin climate settings.")
             )
-            if let failure = outcome.failure {
-                _ = log.failure(failure.error)
-            } else {
-                log.success("configured cabin climate on \(resolved.name): \(detail) (\(deliveryState.rawValue))")
-            }
-            let ranClimateStart = outcome.accepted.contains { $0.action == "auto_conditioning_start" }
-            let climateRunning = plan.skippedRedundantStart || ranClimateStart
-            let appliedTarget = outcome.accepted.contains { $0.action == "set_temps" } ? targetCelsius : nil
+            let showDetail = result.succeeded && result.deliveryState == .confirmed
             return .result(
                 value: result,
-                dialog: IntentDialog(stringLiteral: summary),
-                snippetIntent: ClimateControlSnippetIntent(
-                    vehicle: VehicleEntity(id: resolved.vin, name: resolved.name),
-                    appliedSummary: deliveryState == .wakingVehicle || partialSummary != nil ? summary : detail,
-                    scope: scope,
-                    running: climateRunning ? true : nil,
-                    targetCelsius: appliedTarget,
-                    deliveryState: deliveryState,
-                    confirmedStart: ranClimateStart,
-                    existingStartAnchor: plan.existingStartAnchor
-                )
+                dialog: IntentDialog(stringLiteral: result.summary),
+                snippetIntent: outcome.climateCard(for: resolved, scope: scope, summary: showDetail ? outcome.acceptedDetail : result.summary)
             )
         } catch {
             throw log.failure(error)
