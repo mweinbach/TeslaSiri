@@ -10,7 +10,7 @@ import simd
 
 /// A live RealityKit stage for one vehicle. It loads the bundled TeslaVehicleKit build,
 /// mirrors the car's real state (doors, windows, trunks, charge port, lights, motion), and
-/// moves between the Tesla app's own camera poses for parked, charging and driving.
+/// moves between the parked, charging and driving cameras.
 /// `tick` runs once per rendered frame from the hosting `RealityView`.
 @MainActor
 @Observable
@@ -55,6 +55,7 @@ final class VehicleStage {
     @ObservationIgnored private var baselineLights: Set<String> = []
     @ObservationIgnored private var activeLights: Set<String>?
 
+    @ObservationIgnored private var clearcoat: [ModelEntity] = []
     @ObservationIgnored private let reflection = Entity()
     @ObservationIgnored private var reflectionPairs: [(source: Entity, mirror: Entity)] = []
     @ObservationIgnored private var reflectionNeedsSync = false
@@ -131,7 +132,7 @@ final class VehicleStage {
               !key.charging || scene?.classicFinishesLoaded == true,
               time - blinkStart >= Double(blinkCount) * 0.7, time - flashStart >= 1.2,
               clips.values.allSatisfy({ $0.progress == $0.target }) else { return false }
-        return VehicleStillKey(spec: key.spec, state: state, dark: isDarkAppearance, aspect: key.aspect) == key
+        return VehicleStillKey(spec: key.spec, state: state, dark: isDarkAppearance, aspect: key.aspect, widgetURL: key.widgetURL) == key
     }
 
     private static func configure(_ camera: PerspectiveCamera) {
@@ -268,7 +269,7 @@ final class VehicleStage {
             paths.contains { loaded.node(at: $0)?.isEnabled == true } ? name : nil
         })
         activeLights = nil
-        poses = Self.cameraPoses(of: loaded, frame: frame, anchors: anchors)
+        poses = Self.cameraPoses(frame: frame, anchors: anchors)
         cameraFit = nil
         lightingLook = .studio
 
@@ -293,6 +294,7 @@ final class VehicleStage {
         )
         bakedShadow = loaded.bakedGroundShadow()
         if isDarkAppearance { buildReflection(of: loaded, frame: frame) }
+        clearcoat = ShowroomMaterials.addClearcoat(to: loaded)
         buildFloorEffects(frame: frame)
         applyState(state, animated: false)
         updateFloorOpacity()
@@ -385,6 +387,7 @@ final class VehicleStage {
         }
         guard wanted != lightingLook else { return }
         lightingLook = wanted
+        for panel in clearcoat { panel.isEnabled = wanted == .studio }
         switch wanted {
         case .charging:
             applyNamedLighting("CHARGING", for: wanted, on: scene)
@@ -577,15 +580,23 @@ final class VehicleStage {
 
     private func stepCamera(_ dt: Float) {
         let aspect = viewSize.height > 1 ? Float(viewSize.width / viewSize.height) : 1.9
-        if cameraFit?.kind != currentPoseKind || cameraFit?.aspect != aspect {
+        let lift = currentPoseKind == .parked ? clips[.trunk]?.progress ?? 0 : 0
+        if cameraFit?.kind != currentPoseKind || cameraFit?.aspect != aspect || cameraFit?.lift != lift {
             guard let pose = poses[currentPoseKind] ?? poses[.parked] else { return }
-            cameraFit = CameraFit(
+            var fit = CameraFit(
                 kind: currentPoseKind,
                 aspect: aspect,
+                lift: lift,
                 transform: pose.resolvedTransform(aspect: aspect),
                 fieldOfView: pose.fittedFOV(aspect: aspect),
                 pivot: pose.pivot
             )
+            if lift > 0, let scene, let clip = clips[.trunk],
+               let path = scene.manifest.clips[clip.name]?.tracks.first?.target,
+               let lid = scene.node(at: path) {
+                fit.makeRoom(for: lid.visualBounds(relativeTo: scene.entity))
+            }
+            cameraFit = fit
         }
         guard let cameraFit else { return }
         var transform = cameraFit.transform
@@ -595,13 +606,18 @@ final class VehicleStage {
         if let transition {
             let linear = Float(min(1, (time - transition.start) / transition.duration))
             let eased = linear * linear * (3 - 2 * linear)
-            transform = Transform(
-                scale: .one,
-                rotation: simd_slerp(transition.from.rotation, transform.rotation, eased),
-                translation: simd_mix(transition.from.translation, transform.translation, SIMD3(repeating: eased))
-            )
-            fov = transition.fromFOV + (fov - transition.fromFOV) * eased
+            // Orbit the subject. A straight line between opposite cameras passes through
+            // the car, and interpolating lens angle alone makes the long lens zoom out.
+            let startDistance = simd_distance(transition.from.translation, transition.fromPivot)
+            let endDistance = simd_distance(transform.translation, pivot)
+            let distance = startDistance + (endDistance - startDistance) * eased
+            let startHeight = startDistance * tan(transition.fromFOV * .pi / 360)
+            let endHeight = endDistance * tan(fov * .pi / 360)
+            let halfHeight = startHeight + (endHeight - startHeight) * eased
+            fov = atan2(halfHeight, distance) * 360 / .pi
             pivot = simd_mix(transition.fromPivot, pivot, SIMD3(repeating: eased))
+            transform.rotation = simd_slerp(transition.from.rotation, transform.rotation, eased)
+            transform.translation = pivot + transform.rotation.act([0, 0, distance])
             if linear >= 1 { self.transition = nil }
         }
 
@@ -687,24 +703,27 @@ final class VehicleStage {
 
     // MARK: - Floor shadow & satin reflection
 
-    /// Subtle PBR-shaded mirror of the car below `y = 0` (dark mode only), matching the
-    /// Tesla app's dark satin showroom floor (`~14%` strength). Shares `floorSortGroup`
-    /// (`order: 0`) with the baked contact shadow (`order: 1`) so the contact shadow always
-    /// masks the reflection directly underneath the tires and sills from every orbit angle.
+    /// Only the mirror uses a depth pre-pass. Including the shadow plane here would
+    /// occlude the reflection even where the contact mask is completely transparent.
     private func buildReflection(of scene: VehicleScene, frame: VehicleFrame) {
         reflectionNeedsSync = true
-        let mirror = scene.entity.clone(recursive: true)
+        // Manifest paths start at Body. The USD loader adds an extra Vehicle wrapper
+        // above it, which would break paint, rim and animation lookups on the clone.
+        let mirror = scene.body.clone(recursive: true)
+        mirror.transform = Transform(matrix: scene.body.transformMatrix(relativeTo: carPivot))
+        mirror.components.remove(ImageBasedLightReceiverComponent.self)
         let paint = paintHighlight ?? UIColor(white: 0.45, alpha: 1)
-        let wheelRoots = Self.activeMounts(of: scene).map { $0.socket + "/" + $0.child }
+        let rims = Set(scene.studioRimPaths)
+        let floor = scene.floorNormalTexture()
         Self.applyReflectionMaterials(
             to: mirror,
-            path: "",
+            path: "Body",
             sortGroup: floorSortGroup,
             paintPaths: Set(scene.manifest.paintSurfaces),
-            wheelRoots: wheelRoots,
-            paint: Self.reflectionPBR(color: paint, brightness: 0.52, roughness: 0.34, metallic: 0.45),
-            wheel: Self.reflectionPBR(color: UIColor(white: 0.22, alpha: 1), brightness: 1, roughness: 0.5, metallic: 0.25),
-            other: Self.reflectionPBR(color: UIColor(white: 0.05, alpha: 1), brightness: 1, roughness: 0.65, metallic: 0.1)
+            rims: rims,
+            paint: ShowroomMaterials.reflection(paint, intensity: 0.38, floor: floor),
+            wheel: ShowroomMaterials.reflection(.white, intensity: 0.22, floor: floor),
+            other: ShowroomMaterials.reflection(.white, intensity: 0.01, floor: floor)
         )
         let groundY = frame.origin.y
         reflection.transform = Transform(
@@ -714,10 +733,9 @@ final class VehicleStage {
         )
         reflection.addChild(mirror)
 
-        // Fade smoothly from the tires down toward the rocker panels so only the lower body
-        // and wheels reflect into the floor without ever clipping the bottom edge of the stage.
+        // Fade away from the tire contacts. The plane is local to the inverted parent.
         let reach = max(frame.length, frame.width) * 0.75 + 1
-        let fadeHeight = frame.height * 0.30
+        let fadeHeight = frame.height * 0.84
         var clipping = ClippingComponent(bounds: BoundingBox(
             min: [frame.origin.x - reach, groundY - 0.04, frame.origin.z - reach],
             max: [frame.origin.x + reach, groundY + fadeHeight, frame.origin.z + reach]
@@ -744,35 +762,26 @@ final class VehicleStage {
         }
     }
 
-    private var reflectionStrength: Float { isDarkAppearance ? 0.13 : 0 }
+    private var reflectionStrength: Float { isDarkAppearance ? 0.22 : 0 }
 
-    /// Ground contact shadow positioned just below the tires (`origin.y - 0.001`), sorted
-    /// directly above `reflection` (`order: 1`) so it cleanly anchors the car from every angle.
     private func buildFloorEffects(frame: VehicleFrame) {
         let shadowAlpha: CGFloat = isDarkAppearance ? 0.92 : 0.56
         let groundY = frame.origin.y - 0.001
-        if let baked = bakedShadow {
-            shadow.components.set(ModelComponent(
-                mesh: .generatePlane(width: baked.width, depth: baked.depth),
-                materials: [UnlitMaterial.stageSprite(
-                    baked.texture,
-                    color: UIColor(white: 0, alpha: shadowAlpha)
-                )]
-            ))
-            shadow.position = SIMD3(baked.center.x, groundY, baked.center.z)
-            shadow.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
-        } else {
-            shadow.components.set(ModelComponent(
-                mesh: .generatePlane(width: frame.width * 1.28, depth: frame.length * 1.16),
-                materials: [UnlitMaterial.stageSprite(
-                    VehicleStageTextures.contactShadow,
-                    color: UIColor(white: 0, alpha: shadowAlpha)
-                )]
-            ))
-            shadow.position = SIMD3(frame.origin.x, groundY, frame.origin.z)
-            shadow.orientation = frame.orientation(heading: 0)
-        }
-        shadow.components.set(ModelSortGroupComponent(group: floorSortGroup, order: 1))
+        let center = bakedShadow?.center ?? frame.origin
+        var material = UnlitMaterial.stageSprite(
+            bakedShadow?.texture ?? VehicleStageTextures.contactShadow,
+            color: UIColor(white: 0, alpha: shadowAlpha)
+        )
+        material.writesDepth = false
+        shadow.components.set(ModelComponent(
+            mesh: .generatePlane(
+                width: bakedShadow?.width ?? frame.width * 1.28,
+                depth: bakedShadow?.depth ?? frame.length * 1.16
+            ),
+            materials: [material]
+        ))
+        shadow.position = SIMD3(center.x, groundY, center.z)
+        shadow.orientation = bakedShadow == nil ? frame.orientation(heading: 0) : simd_quatf()
     }
 }
 
@@ -848,9 +857,29 @@ private struct CameraPose {
 private struct CameraFit {
     let kind: PoseKind
     let aspect: Float
-    let transform: Transform
-    let fieldOfView: Float
-    let pivot: SIMD3<Float>
+    let lift: Float
+    var transform: Transform
+    var fieldOfView: Float
+    var pivot: SIMD3<Float>
+
+    /// Keep the top of the moving lid below the controls. Raise the camera and
+    /// expand the frustum by the same amount so the tires stay above the readouts.
+    mutating func makeRoom(for lid: BoundingBox) {
+        guard !lid.isEmpty else { return }
+        let back = transform.rotation.act([0, 0, 1])
+        let up = transform.rotation.act([0, 1, 0])
+        let distance = simd_distance(transform.translation, pivot)
+        let tangent = tan(fieldOfView * .pi / 360)
+        let top: Float = 0.68
+        let normal = up + back * (top * tangent)
+        let excess = simd_dot(lid.center - transform.translation, normal)
+            + simd_dot(lid.extents * 0.5, simd_abs(normal))
+        guard excess.isFinite, excess > 0 else { return }
+        let rise = excess / (1 + top)
+        transform.translation += up * rise
+        pivot += up * rise
+        fieldOfView = atan(tangent + rise / distance) * 360 / .pi
+    }
 }
 
 private struct HotspotProjection: Equatable {
@@ -964,34 +993,26 @@ extension VehicleStage {
         return removed
     }
 
-    private static func reflectionPBR(color: UIColor, brightness: CGFloat, roughness: Float, metallic: Float) -> PhysicallyBasedMaterial {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        color.getRed(&r, green: &g, blue: &b, alpha: &a)
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(tint: UIColor(red: r * brightness, green: g * brightness, blue: b * brightness, alpha: 1))
-        material.roughness = .init(floatLiteral: roughness)
-        material.metallic = .init(floatLiteral: metallic)
-        material.faceCulling = .front
-        return material
-    }
-
-    /// Replaces mirrored car materials with satin PBR reflection materials (front-face culled
-    /// for the inverted Y winding) inside a pre-pass sort group so internal geometry never shows through.
     fileprivate static func applyReflectionMaterials(
         to entity: Entity,
         path: String,
         sortGroup: ModelSortGroup,
         paintPaths: Set<String>,
-        wheelRoots: [String],
-        paint: PhysicallyBasedMaterial,
-        wheel: PhysicallyBasedMaterial,
-        other: PhysicallyBasedMaterial
+        rims: Set<String>,
+        paint: any Material,
+        wheel: any Material,
+        other: any Material
     ) {
+        // A first switch from light to dark can clone a car with the coat already installed.
+        if entity.name == ShowroomMaterials.layerName {
+            entity.isEnabled = false
+            return
+        }
         if var model = entity.components[ModelComponent.self] {
-            let material: PhysicallyBasedMaterial
+            let material: any Material
             if paintPaths.contains(path) {
                 material = paint
-            } else if wheelRoots.contains(where: { path.hasPrefix($0) }) {
+            } else if rims.contains(path) {
                 material = wheel
             } else {
                 material = other
@@ -1001,13 +1022,13 @@ extension VehicleStage {
             entity.components.set(ModelSortGroupComponent(group: sortGroup, order: 0))
         }
         for child in entity.children {
-            let childPath = path.isEmpty ? child.name : path + "/" + child.name
+            let childPath = path + "/" + child.name
             applyReflectionMaterials(
                 to: child,
                 path: childPath,
                 sortGroup: sortGroup,
                 paintPaths: paintPaths,
-                wheelRoots: wheelRoots,
+                rims: rims,
                 paint: paint,
                 wheel: wheel,
                 other: other
@@ -1017,7 +1038,9 @@ extension VehicleStage {
 
     fileprivate static func descendant(of root: Entity, path: String) -> Entity? {
         var node: Entity? = root
-        for name in path.split(separator: "/") {
+        let parts = path.split(separator: "/")
+        guard parts.first == "Body" else { return nil }
+        for name in parts.dropFirst() {
             node = node?.children.first { $0.name == name }
         }
         return node
@@ -1040,9 +1063,9 @@ extension VehicleStage {
         let wheelbase = simd_length(forward)
         forward = simd_normalize(forward)
         var origin = (frontCenter + rearCenter) / 2
-        // Tesla models rest directly on world y = 0; pin to 0 when visualBounds dips slightly
-        // from wheel-well or underbody geometry so the contact shadow never detaches from the tires.
-        origin.y = (bounds.min.y.isFinite && abs(bounds.min.y) > 0.15) ? bounds.min.y : 0
+        // The exported wheels and FloorMask sit on y = 0. Invisible light helpers
+        // extend more than 16 cm below that plane on the refreshed Model Y.
+        origin.y = 0
 
         // Light-beam cards and floor helpers inflate the visual bounds, so clamp the body
         // size to proportions of the wheelbase (every Tesla is 1.55–1.75 wheelbases long).
@@ -1051,7 +1074,7 @@ extension VehicleStage {
         let widthAxis = abs(forward.x) > abs(forward.z) ? extents.z : extents.x
         let length = lengthAxis.isFinite ? min(max(lengthAxis, wheelbase * 1.5), wheelbase * 1.75) : wheelbase * 1.66
         let width = widthAxis.isFinite ? min(max(widthAxis, wheelbase * 0.62), wheelbase * 0.74) : wheelbase * 0.7
-        let height = extents.y.isFinite ? min(max(extents.y, wheelbase * 0.48), wheelbase * 0.72) : wheelbase * 0.55
+        let height = bounds.max.y.isFinite ? min(max(bounds.max.y, wheelbase * 0.48), wheelbase * 0.72) : wheelbase * 0.55
         return VehicleFrame(
             origin: origin,
             forward: forward,
@@ -1127,7 +1150,8 @@ extension VehicleStage {
             anchors[.frunk] = frunkFallback
         }
         if let box = bounds(for: .trunk), simd_length(box.extents) < frame.length {
-            anchors[.trunk] = SIMD3(box.center.x, box.max.y, box.center.z)
+            // The top edge of the sloping liftgate is above its center in this projection.
+            anchors[.trunk] = box.center + frame.up * (0.22 * box.extents.y)
         } else {
             anchors[.trunk] = trunkFallback
         }
@@ -1141,8 +1165,32 @@ extension VehicleStage {
         return anchors
     }
 
+    /// Match the mobile showroom silhouette using the wheelbase as a stable ruler.
+    /// Keep perspective fixed as the viewport changes. Fitting by dollying exaggerated
+    /// the near wheel on wide screens and pushed the nose toward the left edge.
+    fileprivate static func parkedPose(frame: VehicleFrame) -> CameraPose {
+        let azimuth: Float = 42.3 * .pi / 180
+        let elevation: Float = 21.6 * .pi / 180
+        let horizontal = frame.forward * cos(azimuth) - frame.right * sin(azimuth)
+        let back = horizontal * cos(elevation) + frame.up * sin(elevation)
+        let side = simd_normalize(simd_cross(frame.up, back))
+        let up = simd_cross(back, side)
+        let rotation = simd_quatf(simd_float3x3(side, up, back))
+
+        // Offset in the image plane so the bumpers balance rather than centering the axles.
+        let pivot = frame.origin + (up * 0.188 - side * 0.045) * frame.wheelbase
+        let distance = 5.23 * frame.wheelbase
+        let aspect: Float = 1.52
+        let halfWidth = 0.979 * frame.wheelbase
+        return CameraPose(
+            transform: Transform(scale: .one, rotation: rotation, translation: pivot + back * distance),
+            verticalFOV: atan(halfWidth / (aspect * distance)) * 360 / .pi,
+            designAspect: aspect,
+            pivot: pivot
+        )
+    }
+
     fileprivate static func cameraPoses(
-        of scene: VehicleScene,
         frame: VehicleFrame,
         anchors: [VehicleHotspot: SIMD3<Float>]
     ) -> [PoseKind: CameraPose] {
@@ -1160,15 +1208,7 @@ extension VehicleStage {
             )
         }
 
-        // Parked: match Tesla's own low eye-level HomeParked showroom angle (~9.5° front
-        // three-quarter, telephoto 22° FOV) so the car fills the stage dramatically with a
-        // crisp horizontal ground shadow and subtle floor reflection.
-        let home = scene.parkedCamera().position(relativeTo: nil) - showroomPivot
-        var homeFlat = SIMD3<Float>(home.x, 0, home.z)
-        if simd_length(homeFlat) < 0.1 { homeFlat = frame.forward - frame.right }
-        var poses: [PoseKind: CameraPose] = [
-            .parked: showroom(simd_normalize(simd_normalize(homeFlat) + frame.forward * 0.14) + frame.up * 0.17, margin: 1.15)
-        ]
+        var poses: [PoseKind: CameraPose] = [.parked: parkedPose(frame: frame)]
 
         // Charging: rear three-quarter from the charge-port side at ~14° elevation so the
         // rear quarter and port fill the frame cleanly.
@@ -1204,7 +1244,7 @@ extension VehicleStage {
             transform: Transform(scale: .one, rotation: camera.orientation, translation: camera.position),
             verticalFOV: 34,
             designAspect: 1.9,
-            pivot: frame.center
+            pivot: target
         )
     }
 }

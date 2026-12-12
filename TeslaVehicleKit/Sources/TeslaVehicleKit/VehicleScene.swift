@@ -273,6 +273,43 @@ public enum VehicleError: Error, CustomStringConvertible {
     }
 
     public func node(at path: String) -> Entity? { indexed[path] }
+
+    /// Only painted exterior panels receive a clear coat. The broader paintSurfaces
+    /// list also includes matte edges, reveals and rough body-colored trim.
+    public var studioPaintPaths: [String] {
+        guard let shader = manifest.rig.parked?.shader else { return [] }
+        return (shader.paintGraphs ?? []).flatMap { shader.bindings[$0] ?? [] }
+    }
+
+    public var studioCanopyPaths: [String] {
+        guard let shader = manifest.rig.parked?.shader else { return [] }
+        return shader.bindings.flatMap { name, paths in
+            name.hasPrefix("GlassTopFade_") || name.hasPrefix("GlassSkyboxFade_") ? paths : []
+        }
+    }
+
+    /// The passive lens covers and metallic fascia trim, independent of the lamp controls.
+    public var studioTrimPaths: [String] {
+        indexed.keys.filter { path in
+            guard let name = portableMaterialName(at: path) else { return false }
+            return name.hasPrefix("Glass_Lights_") || name.hasPrefix("Trim_Fascia_Perf_")
+        }
+    }
+
+    /// Look up the original USD slots even after the studio has bound shader graphs.
+    public var studioRimPaths: [String] {
+        let names = Set((manifest.rig.parked?.shader?.wheelMaterials ?? []).filter {
+            !$0.lowercased().contains("tire") && !$0.hasPrefix("Blocker_")
+        })
+        guard !names.isEmpty else { return [] }
+        let roots = manifest.wheelMounts.map { $0.socket + "/" + $0.child + "/" }
+        return indexed.keys.filter { path in
+            guard roots.contains(where: { path.hasPrefix($0) }),
+                  let name = portableMaterialName(at: path) else { return false }
+            return names.contains(name)
+        }
+    }
+
     private func fixMirroredOverlay(_ e:Entity){
         // The truck's right-front turn indicator reuses the left lamp mesh
         // under a negative scale. Preserve the emitting face in native USD import.
@@ -777,6 +814,19 @@ public enum VehicleError: Error, CustomStringConvertible {
                 if !restore(path, materials) { parkedOriginals[path] = materials }
             }
         }
+    }
+
+    /// Two linear channels containing the parked floor's small normal deviations.
+    public func floorNormalTexture() -> TextureResource? {
+        guard let parked = manifest.rig.parked, (1...4096).contains(parked.normalSize) else { return nil }
+        let size = parked.normalSize
+        guard let bytes = try? Data(contentsOf: directory.appendingPathComponent(parked.floorNormals)),
+              bytes.count == size * size * 2 else { return nil }
+        return try? TextureResource(
+            dimensions: .dimensions(width: size, height: size),
+            format: .raw(pixelFormat: .rg8Unorm),
+            contents: .init(mipmapLevels: [.mip(data: bytes, bytesPerRow: size * 2)])
+        )
     }
 
     /// World-space contact shadow baked from Tesla's per-model `FloorMask.r8`.

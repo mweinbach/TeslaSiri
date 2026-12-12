@@ -4,6 +4,7 @@ import Metal
 import RealityKit
 import Synchronization
 import UIKit
+import WidgetKit
 
 /// Only the pixels RealityKit draws go into the cache. Identically configured cars can
 /// share a still. No VIN, readouts, or interactive callouts are stored.
@@ -13,11 +14,13 @@ nonisolated struct VehicleStillKey: Equatable, Sendable {
     let aspect: CGFloat
     let charging: Bool
     let openings: [String]
+    let widgetURL: URL?
 
     @MainActor
-    init?(spec: VehicleModelSpec, state: VehicleStageState, dark: Bool, aspect: CGFloat) {
+    init?(spec: VehicleModelSpec, state: VehicleStageState, dark: Bool, aspect: CGFloat, widgetURL: URL?) {
         // A recorded road or Autopilot ribbon would be misleading on the next launch.
         guard state.mode != .driving else { return nil }
+        self.widgetURL = widgetURL
         self.spec = spec
         self.dark = dark
         self.aspect = aspect
@@ -38,12 +41,13 @@ nonisolated struct VehicleStillKey: Equatable, Sendable {
 actor VehicleStillCache {
     static let shared = VehicleStillCache()
 
-    private let directory = URL.cachesDirectory.appending(path: "VehicleStills/v3", directoryHint: .isDirectory)
+    private let directory = URL.cachesDirectory.appending(path: "VehicleStills/v5", directoryHint: .isDirectory)
     private lazy var context = CIContext(options: [.cacheIntermediates: false])
 
     func image(for key: VehicleStillKey) -> UIImage? {
         let url = directory.appending(path: key.filename)
         guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
+        if let pixels = image.cgImage { publishArtwork(pixels, for: key) }
         return image.preparingForDisplay() ?? image
     }
 
@@ -59,7 +63,28 @@ actor VehicleStillCache {
         if let data = still.pngData() {
             try? persist(data, for: key)
         }
+        publishArtwork(pixels, for: key)
         return still
+    }
+
+    // Keep the original cache independent of VIN. Only export closed-body poses
+    // so a previous open door or trunk never looks like a live widget alert.
+    private func publishArtwork(_ pixels: CGImage, for key: VehicleStillKey) {
+        guard let url = key.widgetURL,
+              key.openings.allSatisfy({ key.charging && $0 == VehicleOpening.chargePort.rawValue }) else { return }
+        let source = CIImage(cgImage: pixels)
+        let scale = min(1, 540 / source.extent.width)
+        let scaled = source.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        guard let thumbnail = context.createCGImage(scaled, from: scaled.extent),
+              let data = UIImage(cgImage: thumbnail).pngData(),
+              data != (try? Data(contentsOf: url)) else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            // The dashboard still works without a shared container.
+        }
     }
 
     private func persist(_ data: Data, for key: VehicleStillKey) throws {

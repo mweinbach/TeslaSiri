@@ -1,3 +1,4 @@
+import FleetKit
 import RealityKit
 import SwiftUI
 
@@ -26,6 +27,11 @@ struct VehicleShowroomStage: View {
         VehicleModelSpec(configuration: snapshot.vehicleConfiguration, vin: vehicle.vin)
     }
 
+    // Leave room above the roof for the controls and below the wheels for the reflection.
+    private func aspect(for state: VehicleStageState) -> CGFloat {
+        state.mode == .parked ? min(stageAspectRatio * 0.74, 1.44) : stageAspectRatio * 0.80
+    }
+
     private var stageState: VehicleStageState {
         var state = VehicleStageState(
             snapshot: snapshot,
@@ -41,7 +47,7 @@ struct VehicleShowroomStage: View {
     var body: some View {
         let state = stageState
         stageView(for: state)
-        .aspectRatio(stageAspectRatio * 0.80, contentMode: .fit)
+        .aspectRatio(aspect(for: state), contentMode: .fit)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .topLeading) {
             if state.mode == .driving {
@@ -80,7 +86,12 @@ struct VehicleShowroomStage: View {
             accessibilityDescription: accessibilityDescription(for: state),
             showsAmbientLight: true,
             isRendering: isVisibleAndActive,
-            stillKey: VehicleStillKey(spec: modelSpec, state: state, dark: colorScheme == .dark, aspect: stageAspectRatio * 0.80),
+            stillKey: VehicleStillKey(
+                spec: modelSpec, state: state, dark: colorScheme == .dark, aspect: aspect(for: state),
+                widgetURL: WidgetVehicleArtwork.url(
+                    vin: vehicle.vin, mode: FleetSandboxStore.shared.mode(), charging: state.mode == .charging
+                )
+            ),
             onHotspot: hotspotHandler,
             hotspotLabel: hotspotLabel(for:),
             placeholder: { VehicleHeroArtwork(isLoading: !stage.hasFailed) }

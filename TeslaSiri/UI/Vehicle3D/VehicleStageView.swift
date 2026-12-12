@@ -14,7 +14,7 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
     let stage: VehicleStage
     var framingZoom: Float = 1
     var accessibilityDescription: String
-    /// Washes the background in the paint color, like the Tesla app's showroom.
+    /// Light the floor independently of the transparent live render and cached still.
     var showsAmbientLight = false
     var isRendering = true
     var stillKey: VehicleStillKey?
@@ -35,9 +35,9 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
 
     var body: some View {
         ZStack {
-            ambientLight
-                .opacity(isShowingStage && showsAmbientLight && state.mode != .driving ? 1 : 0)
-                .animation(.smooth(duration: 0.8), value: isShowingStage && showsAmbientLight && state.mode != .driving)
+            showroomLighting
+                .opacity(showsAmbientLight && state.mode != .driving ? 1 : 0)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: state.mode)
 
             if isOnscreen && isHost && isRendering {
                 VehicleStageCanvas(stage: stage, host: host, fadesEdges: state.mode == .driving)
@@ -47,12 +47,13 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
                 if stillKey != host.key || host.isReading {
                     AppTheme.pageBackground
                 } else if let image = host.image {
-                    AppTheme.pageBackground
-                        .overlay {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFit()
-                                .mask(ShowroomEdgeFade())
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .mask(ShowroomEdgeFade())
+                        .background {
+                            AppTheme.pageBackground
+                            if showsAmbientLight { showroomLighting }
                         }
                         .accessibilityHidden(true)
                         .transition(.opacity)
@@ -117,36 +118,41 @@ struct VehicleStageView<Placeholder: View, Overlay: View>: View {
         stage.apply(state)
     }
 
-    /// Soft horizontal studio horizon glow behind the car, matching Tesla's parked showroom.
-    @ViewBuilder
-    private var ambientLight: some View {
-        if let paint = stage.paintHighlight {
-            let colorInfo = Self.backdropTint(for: paint, dark: colorScheme == .dark)
-            if colorInfo.opacity > 0 {
-                EllipticalGradient(
+    /// Keep a neutral highlight under the tires even for dark paint. Fade back to the
+    /// page at both edges, including while the cached car covers the first live frame.
+    private var showroomLighting: some View {
+        let dark = colorScheme == .dark
+        return ZStack {
+            if dark {
+                LinearGradient(
                     stops: [
-                        .init(color: colorInfo.color.opacity(colorInfo.opacity), location: 0),
-                        .init(color: colorInfo.color.opacity(colorInfo.opacity * 0.45), location: 0.44),
+                        .init(color: .clear, location: 0),
+                        .init(color: Color(white: 0.095), location: 0.26),
+                        .init(color: Color(white: 0.13), location: 0.65),
                         .init(color: .clear, location: 1)
                     ],
-                    center: UnitPoint(x: 0.5, y: 0.55),
-                    startRadiusFraction: 0,
-                    endRadiusFraction: 0.56
+                    startPoint: .top, endPoint: .bottom
                 )
-                .scaleEffect(x: 1.25, y: 0.88)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            }
+            EllipticalGradient(
+                colors: dark
+                    ? [Color(red: 0.265, green: 0.275, blue: 0.30), .clear]
+                    : [.white.opacity(0.72), .clear],
+                center: UnitPoint(x: 0.46, y: 0.56),
+                startRadiusFraction: 0.04, endRadiusFraction: 0.44
+            )
+            .scaleEffect(x: 1.75, y: 0.9)
+            .clipped()
+            if let paint = stage.paintHighlight {
+                EllipticalGradient(
+                    colors: [Color(uiColor: paint).opacity(dark ? 0.028 : 0.025), .clear],
+                    center: UnitPoint(x: 0.58, y: 0.62),
+                    startRadiusFraction: 0, endRadiusFraction: 0.36
+                )
             }
         }
-    }
-
-    private static func backdropTint(for paint: UIColor, dark: Bool) -> (color: Color, opacity: Double) {
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        paint.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        if saturation > 0.16 {
-            return (Color(uiColor: paint), dark ? 0.20 : 0.06)
-        }
-        return dark ? (Color(red: 0.72, green: 0.76, blue: 0.84), 0.11) : (.clear, 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -409,7 +415,9 @@ final class VehicleStageSurface {
             }
             return
         }
-        guard frames >= 2 else { return }
+        // RealityKit can draw the opaque body several frames before its glass and
+        // transparent floor are ready. Avoid publishing that partial frame as artwork.
+        guard frames >= (host.key == nil ? 2 : 12) else { return }
         guard let key = host.key else {
             // Driving and replay have no still.
             isPresenting = true

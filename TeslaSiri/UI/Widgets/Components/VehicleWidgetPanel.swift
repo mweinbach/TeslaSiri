@@ -1,4 +1,5 @@
 import AppIntents
+import CryptoKit
 import FleetKit
 import SwiftUI
 import UIKit
@@ -13,17 +14,17 @@ enum WidgetPalette {
     )
 
     static let chargeGreen = dynamic(
-        light: UIColor(red: 0.118, green: 0.659, blue: 0.341, alpha: 1),
+        light: UIColor(red: 0.035, green: 0.46, blue: 0.235, alpha: 1),
         dark: UIColor(red: 0.188, green: 0.820, blue: 0.447, alpha: 1)
     )
 
     static let climateBlue = dynamic(
-        light: UIColor(red: 0.039, green: 0.478, blue: 0.859, alpha: 1),
+        light: UIColor(red: 0.025, green: 0.375, blue: 0.72, alpha: 1),
         dark: UIColor(red: 0.247, green: 0.667, blue: 1.000, alpha: 1)
     )
 
     static let alertAmber = dynamic(
-        light: UIColor(red: 0.878, green: 0.467, blue: 0.020, alpha: 1),
+        light: UIColor(red: 0.655, green: 0.32, blue: 0.01, alpha: 1),
         dark: UIColor(red: 1.000, green: 0.624, blue: 0.125, alpha: 1)
     )
 
@@ -90,7 +91,7 @@ struct VehicleWidgetBackdrop: View {
                 WidgetPalette.surfaceBase
                 LinearGradient(
                     colors: [
-                        ambientTint.opacity(colorScheme == .dark ? 0.16 : 0.09),
+                        ambientTint.opacity(colorScheme == .dark ? 0.11 : 0.055),
                         ambientTint.opacity(0.0)
                     ],
                     startPoint: .topLeading,
@@ -100,6 +101,28 @@ struct VehicleWidgetBackdrop: View {
         } else {
             Color.clear
         }
+    }
+}
+
+nonisolated enum WidgetVehicleArtwork {
+    static func url(vin: String, mode: FleetSandboxMode, charging: Bool) -> URL? {
+        guard !vin.isEmpty, let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: FleetKitConfig.appGroupIdentifier
+        ) else { return nil }
+        let scope = FleetSharedTokenStore.shared.sessionRevision
+        let identity = [scope, mode.rawValue, vin.uppercased(), charging ? "charging" : "parked"]
+        let digest = SHA256.hash(data: Data(identity.joined(separator: "\u{0}").utf8))
+        let name = digest.map { String(format: "%02x", $0) }.joined()
+        return group.appending(path: "Library/Caches/VehicleArtwork/\(name).png")
+    }
+
+    static func image(for snapshot: FleetWidgetSnapshot) -> UIImage? {
+        // The showroom uses the rear camera whenever plugged in, including a paused or completed charge.
+        let state = snapshot.chargingState?.lowercased() ?? ""
+        let pluggedIn = !state.isEmpty && state != "disconnected"
+        guard let url = url(vin: snapshot.vin, mode: snapshot.mode, charging: pluggedIn),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
     }
 }
 
@@ -181,60 +204,86 @@ struct VehicleWidgetPanel: View {
     private var panelContent: some View {
         switch family {
         case .systemMedium:
-            mediumLayout
+            mediumLayout(artwork: artwork)
         case .systemLarge:
-            largeLayout
+            largeLayout(artwork: artwork)
         default:
             smallLayout
         }
     }
 
     private var smallLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             header
-
-            headline
-
-            smallSupplemental
-
             Spacer(minLength: 0)
-
+            headline
+            smallSupplemental
+            Spacer(minLength: 0)
             smallActions
-
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var mediumLayout: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
+    private var artwork: UIImage? {
+        guard renderingMode == .fullColor, !isLuminanceReduced else { return nil }
+        return WidgetVehicleArtwork.image(for: snapshot)
+    }
 
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
+    private func vehicleImage(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
+    }
+
+    private func mediumLayout(artwork: UIImage?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                header
+                if artwork != nil {
+                    mediumMetrics
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 5) {
                     headline
                     mediumLeftAnchor
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(alignment: .leading, spacing: 7) {
-                    mediumRightContent
+                VStack(alignment: .leading, spacing: artwork == nil ? 10 : 2) {
+                    if let artwork {
+                        vehicleImage(artwork)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        mediumMetrics
+                    }
+                    mediumActions
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            Spacer(minLength: 0)
-
+            .frame(maxHeight: .infinity)
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var largeLayout: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func largeLayout(artwork: UIImage?) -> some View {
+        VStack(alignment: .leading, spacing: artwork == nil ? 8 : 5) {
             header
+            if let artwork {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        headline
+                        statusChip(title: largeStatusTitle, symbol: largeStatusSymbol, tint: largeStatusTint)
+                    }
+                    vehicleImage(artwork)
+                        .frame(maxWidth: .infinity, maxHeight: 106)
+                }
+            } else {
 
-            VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(headlineValue)
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -242,7 +291,7 @@ struct VehicleWidgetPanel: View {
                         .contentTransition(.numericText())
                         .minimumScaleFactor(0.75)
                         .lineLimit(1)
-                        .foregroundStyle(headlineColor)
+                        .foregroundStyle(.primary)
                         .widgetAccentable()
                         .invalidatableContent()
 
@@ -260,10 +309,10 @@ struct VehicleWidgetPanel: View {
                         tint: largeStatusTint
                     )
                 }
-
-                batteryProgressBar(barHeight: 8, showsCaption: true, preferTimeRemaining: true)
             }
+            batteryProgressBar(barHeight: 8, showsCaption: true, preferTimeRemaining: true)
 
+            Spacer(minLength: 0)
             largeTelemetryGrid
 
             Spacer(minLength: 0)
@@ -280,17 +329,10 @@ struct VehicleWidgetPanel: View {
     private var header: some View {
         let isSmall = family == .systemSmall
         return HStack(spacing: isSmall ? 5 : 6) {
-            ZStack {
-                if renderingMode == .fullColor {
-                    Circle()
-                        .fill(accentColor.opacity(0.16))
-                }
-                Image(systemName: topic.systemImage)
-                    .font(.system(size: isSmall ? 10 : 11, weight: .bold))
-                    .foregroundStyle(accentColor)
-                    .widgetAccentable()
-            }
-            .frame(width: isSmall ? 20 : 22, height: isSmall ? 20 : 22)
+            Image(systemName: topic.systemImage)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(accentColor)
+                .widgetAccentable()
 
             Text(snapshot.name)
                 .font(.caption.weight(.semibold))
@@ -338,54 +380,38 @@ struct VehicleWidgetPanel: View {
     // MARK: - Hero Headline
 
     private var headline: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(headlineValue)
-                .font(.system(family == .systemSmall ? .title2 : .title, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .minimumScaleFactor(0.68)
-                .lineLimit(1)
-                .foregroundStyle(headlineColor)
-                .widgetAccentable()
-                .invalidatableContent()
-
-            Text(headlineCaption)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(headlineCaptionColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .invalidatableContent()
+        let compact = family == .systemSmall
+        return ViewThatFits(in: .horizontal) {
+            if compact && topic != .security {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    headlineText(style: .title)
+                }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                headlineText(style: compact ? .title2 : .largeTitle)
+            }
         }
+        .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
 
-    private var headlineColor: Color {
-        switch topic {
-        case .security:
-            return snapshot.locked == false ? WidgetPalette.alertAmber : .primary
-        case .charging:
-            return snapshot.isCharging ? WidgetPalette.chargeGreen : .primary
-        case .climate:
-            if isClimateWaking { return WidgetPalette.alertAmber }
-            return isClimateActive ? WidgetPalette.climateBlue : .primary
-        case .overview:
-            return .primary
-        }
-    }
+    @ViewBuilder
+    private func headlineText(style: Font.TextStyle) -> some View {
+        Text(headlineValue)
+            .font(.system(style, design: .rounded, weight: .bold))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .minimumScaleFactor(0.65)
+            .foregroundStyle(.primary)
+            .layoutPriority(1)
+            .invalidatableContent()
 
-    private var headlineCaptionColor: Color {
-        switch topic {
-        case .charging where snapshot.isCharging:
-            return WidgetPalette.chargeGreen
-        case .climate where isClimateActive:
-            return WidgetPalette.climateBlue
-        case .climate where isClimateWaking:
-            return WidgetPalette.alertAmber
-        case .security where snapshot.sentryOn == true:
-            return WidgetPalette.crimson
-        default:
-            return .secondary
-        }
+        Text(headlineCaption)
+            .font(.caption.weight(.medium))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .minimumScaleFactor(0.8)
+            .invalidatableContent()
     }
 
     // MARK: - Supplemental & Anchors
@@ -435,64 +461,65 @@ struct VehicleWidgetPanel: View {
     }
 
     @ViewBuilder
-    private var mediumRightContent: some View {
+    private var mediumMetrics: some View {
         switch topic {
         case .overview:
             HStack(spacing: 6) {
-                miniInfoPill(
+                metricReadout(
                     symbol: snapshot.locked == false ? "lock.open.fill" : "lock.fill",
                     text: snapshot.locked == false
                         ? String(localized: "Unlocked", comment: "Widget pill while the car is unlocked.")
                         : (snapshot.locked == true ? String(localized: "Locked", comment: "Widget pill while the car is locked.") : "—"),
                     tint: snapshot.locked == false ? WidgetPalette.alertAmber : .secondary
                 )
-                miniInfoPill(
+                metricReadout(
                     symbol: isClimateActive ? "fan.fill" : "thermometer.medium",
                     text: snapshot.temperatureDescription(snapshot.insideTemperature),
                     tint: isClimateActive ? WidgetPalette.climateBlue : .secondary
                 )
             }
+        case .charging:
+            metricReadout(
+                symbol: "road.lanes",
+                text: snapshot.rangeDescription,
+                tint: .secondary
+            )
+        case .climate:
+            metricReadout(
+                symbol: snapshot.isCharging ? "bolt.fill" : "battery.75percent",
+                text: batteryAndRangeSummary,
+                tint: batteryTint
+            )
+        case .security:
+            metricReadout(
+                symbol: isClimateActive ? "fan.fill" : "car.fill",
+                text: batteryAndCabinSummary,
+                tint: isClimateActive ? WidgetPalette.climateBlue : .secondary
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var mediumActions: some View {
+        switch topic {
+        case .overview:
             if snapshot.allowsVehicleCommands != false {
                 HStack(spacing: 6) {
                     widgetActionButton(for: .lock, compact: false)
                     widgetActionButton(for: .startClimate, compact: false)
                 }
             }
-
         case .charging:
-            miniInfoPill(
-                symbol: "road.lanes",
-                text: snapshot.rangeDescription,
-                tint: .secondary
-            )
             if snapshot.canStartCharging {
                 widgetActionButton(for: .startCharging, compact: false)
             } else if snapshot.isCharging, let timeText = timeToLimitDescription {
                 statusChip(title: timeText, symbol: "clock.fill", tint: WidgetPalette.chargeGreen)
-            } else if let limit = snapshot.chargeLimit {
-                statusChip(
-                    title: String(localized: "Limit \(FleetKitFormatting.percent(limit))", comment: "Widget chip showing the charge limit percentage."),
-                    symbol: "battery.100percent",
-                    tint: .secondary
-                )
             }
-
         case .climate:
-            miniInfoPill(
-                symbol: snapshot.isCharging ? "bolt.fill" : "battery.75percent",
-                text: batteryAndRangeSummary,
-                tint: batteryTint
-            )
             if snapshot.allowsVehicleCommands != false {
                 widgetActionButton(for: .startClimate, compact: false)
             }
-
         case .security:
-            miniInfoPill(
-                symbol: isClimateActive ? "fan.fill" : "car.fill",
-                text: batteryAndCabinSummary,
-                tint: isClimateActive ? WidgetPalette.climateBlue : .secondary
-            )
             if snapshot.allowsVehicleCommands != false {
                 widgetActionButton(for: .lock, compact: false)
             }
@@ -558,7 +585,7 @@ struct VehicleWidgetPanel: View {
                     .lineLimit(1)
             }
             Text(value)
-                .font(.caption.weight(.semibold))
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(.primary)
@@ -568,15 +595,8 @@ struct VehicleWidgetPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(WidgetPalette.tileFill)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(WidgetPalette.tileStroke, lineWidth: 0.5)
-                }
-        )
+        .padding(.vertical, 7)
+        .background(WidgetPalette.tileFill, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 
@@ -730,32 +750,14 @@ struct VehicleWidgetPanel: View {
         let title = buttonLabel(for: action, state: state)
         let minHeight: CGFloat = family == .systemLarge ? 34 : 28
 
-        let foreground: Color
-        let background: Color
-        let stroke: Color
-
-        switch state {
-        case .confirmed:
-            foreground = .white
-            background = WidgetPalette.chargeGreen
-            stroke = WidgetPalette.chargeGreen
-        case .waking:
-            foreground = .white
-            background = WidgetPalette.alertAmber
-            stroke = WidgetPalette.alertAmber
-        case .failed:
-            foreground = .white
-            background = WidgetPalette.crimson
-            stroke = WidgetPalette.crimson
-        case .active(let tint):
-            foreground = tint
-            background = tint.opacity(0.16)
-            stroke = tint.opacity(0.32)
-        case .resting:
-            foreground = .primary
-            background = WidgetPalette.tileFill
-            stroke = WidgetPalette.tileStroke
+        let signal: Color? = switch state {
+        case .confirmed: WidgetPalette.chargeGreen
+        case .waking: WidgetPalette.alertAmber
+        case .failed: WidgetPalette.crimson
+        case .active(let tint): tint
+        case .resting: nil
         }
+        let stroke = signal?.opacity(0.4) ?? WidgetPalette.tileStroke
 
         return Button(intent: actionIntent(action)) {
             HStack(spacing: 4) {
@@ -769,12 +771,12 @@ struct VehicleWidgetPanel: View {
                         .minimumScaleFactor(0.75)
                 }
             }
-            .foregroundStyle(renderingMode == .fullColor ? AnyShapeStyle(foreground) : AnyShapeStyle(.primary))
+            .foregroundStyle(renderingMode == .fullColor ? AnyShapeStyle(signal ?? Color.primary) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, minHeight: minHeight)
             .padding(.horizontal, compact ? 4 : 8)
             .background {
                 Capsule(style: .continuous)
-                    .fill(renderingMode == .fullColor ? background : WidgetPalette.tileFill)
+                    .fill(WidgetPalette.tileFill)
                     .overlay {
                         Capsule(style: .continuous)
                             .strokeBorder(renderingMode == .fullColor ? stroke : WidgetPalette.tileStroke, lineWidth: 0.75)
@@ -814,12 +816,12 @@ struct VehicleWidgetPanel: View {
                         .fill(WidgetPalette.tileFill)
                     Capsule()
                         .fill(batteryTint.gradient)
-                        .frame(width: max(height, width * level))
+                        .frame(width: width * level)
                         .widgetAccentable()
                     if let limit {
                         HStack(spacing: 0) {
                             Color.clear
-                                .frame(width: min(max(width * limit - 1, 0), width - 2), height: 1)
+                                .frame(width: min(max(width * limit - 1, 0), max(0, width - 2)), height: 1)
                             Capsule()
                                 .fill(.primary.opacity(0.72))
                                 .frame(width: 2, height: height + 3)
@@ -853,7 +855,7 @@ struct VehicleWidgetPanel: View {
                             .fontWeight(.semibold)
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                    } else if let timeText = timeToLimitDescription, snapshot.isCharging {
+                    } else if topic != .charging, let timeText = timeToLimitDescription, snapshot.isCharging {
                         Text(timeText)
                             .foregroundStyle(WidgetPalette.chargeGreen)
                             .monospacedDigit()
@@ -872,7 +874,7 @@ struct VehicleWidgetPanel: View {
         )
     }
 
-    // MARK: - Small Reusable Chips
+    // MARK: - Supporting Metrics
 
     private func compactMetricLine(symbol: String, text: String, tint: Color) -> some View {
         HStack(spacing: 4) {
@@ -889,7 +891,7 @@ struct VehicleWidgetPanel: View {
         .invalidatableContent()
     }
 
-    private func miniInfoPill(symbol: String, text: String, tint: Color) -> some View {
+    private func metricReadout(symbol: String, text: String, tint: Color) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
@@ -902,10 +904,7 @@ struct VehicleWidgetPanel: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WidgetPalette.tileFill, in: Capsule(style: .continuous))
         .invalidatableContent()
     }
 
@@ -1001,7 +1000,8 @@ struct VehicleWidgetPanel: View {
             }
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
+        .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -1054,6 +1054,7 @@ struct VehicleWidgetPanel: View {
                     }
                 }
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
